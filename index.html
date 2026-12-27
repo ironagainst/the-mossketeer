@@ -17,7 +17,7 @@
       padding-top: 8px;
       transition: padding-top 150ms ease;
     }
-    /* Google Sites 60px top safe-area offset (toggleable in Tools) */
+    /* Google Sites 60px top safe-area offset (toggleable in Tools, OFF by default) */
     body.sites-offset {
       padding-top: 60px;
     }
@@ -212,7 +212,7 @@
     ==================================================================== -->
     <main class="grid grid-cols-1 lg:grid-cols-[minmax(490px,58%)_minmax(340px,42%)] gap-3 items-start">
 
-      <!-- LEFT COLUMN: EXACT 8x7 POE 2 PAPER-DOLL -->
+      <!-- LEFT COLUMN: EXACT 8x7 POE 2 PAPER-DOLL + JEWEL SOCKETS -->
       <section class="rounded-xl bg-[#141922] border border-[#242d3d] px-3 py-2.5 flex flex-col gap-2">
         <div class="flex items-center justify-between text-[11px] text-slate-400">
           <div class="flex items-center gap-3">
@@ -228,10 +228,21 @@
             <!-- Rendered via JS -->
           </div>
         </div>
+
+        <!-- Passive Tree Jewel Sockets Strip -->
+        <div class="pt-1.5 border-t border-[#242d3d] flex items-center gap-2">
+          <div class="flex flex-col shrink-0">
+            <span class="text-[10px] font-semibold text-slate-300 leading-tight">Jewel Sockets</span>
+            <span class="text-[9px] text-slate-500 leading-tight">Passive Tree</span>
+          </div>
+          <div id="jewel-sockets-bar" class="grid grid-cols-3 gap-1.5 flex-1 min-w-0">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
       </section>
 
       <!-- RIGHT COLUMN: FOCUSED SLOT INSPECTOR & GEAR COMPARER -->
-      <aside class="rounded-xl bg-[#141922] border border-[#242d3d] p-3 flex flex-col gap-2.5 lg:max-h-[432px] lg:overflow-y-auto">
+      <aside class="rounded-xl bg-[#141922] border border-[#242d3d] p-3 flex flex-col gap-2.5 lg:max-h-[476px] lg:overflow-y-auto">
         <!-- Slot Header -->
         <div class="flex flex-col gap-1 pb-2 border-b border-[#242d3d]">
           <div class="flex items-center justify-between gap-2">
@@ -244,12 +255,7 @@
           </p>
         </div>
 
-        <!-- Utility-only view (Flasks / Charms) -->
-        <div id="utility-slot-view" class="hidden flex-col gap-2">
-          <div id="utility-slot-tips" class="flex flex-col gap-2 text-xs text-slate-300"></div>
-        </div>
-
-        <!-- Standard Gear Slot View -->
+        <!-- Unified Slot View (Gear, Flasks, Charms, and Jewels) -->
         <div id="gear-slot-view" class="flex flex-col gap-2.5">
 
           <!-- Compare a Found Item -->
@@ -299,6 +305,7 @@
                 placeholder="Paste Ctrl+C of your currently equipped item..."
                 class="w-full rounded-lg bg-[#141922] border border-[#242d3d] focus:border-[#4e9af1] focus:outline-none p-2 text-xs text-slate-200 placeholder-slate-500 resize-none"
               ></textarea>
+              <div id="equipped-mod-lines" class="hidden flex-col gap-0.5 rounded-md bg-[#141922] border border-[#242d3d] px-2 py-1.5 text-[10.5px] text-slate-300"></div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] text-slate-500">Auto-parses &amp; saves on paste</span>
                 <button id="btn-clear-equipped" type="button" class="px-2.5 py-1 rounded-md bg-[#1a212e] hover:bg-[#ef5350]/20 text-slate-300 hover:text-[#ef5350] border border-[#242d3d] text-[11px] font-medium cursor-pointer">
@@ -670,26 +677,45 @@
         id: 'lifeFlask',
         name: 'Life Flask',
         role: 'utility',
-        badge: 'UTILITY SLOT',
+        badge: 'UTILITY · FLASK',
+        slotType: 'flask',
         gridStyle: 'grid-column: 1 / 2; grid-row: 6 / 8;',
-        isUtilityOnly: true,
         lookFor: 'Latest Base Tier + Instant Recovery & Bleed Removal',
         tips: [
           'Always upgrade to the highest Life Flask base tier you can equip.',
           'Roll for partial/full Instant Recovery + Bleeding removal for Act 5–6 boss slams.'
+        ],
+        fields: [
+          { key: 'name', label: 'Flask Name', type: 'text' },
+          { key: 'recovery', label: 'Life Recovered', type: 'number' },
+          { key: 'instantPct', label: '% Instant Recovery', type: 'number' },
+          { key: 'chargesPerSec', label: 'Charges / sec', type: 'number' },
+          { key: 'chargesGained', label: '% Charges Gained', type: 'number' },
+          { key: 'maxUses', label: 'Max Uses', type: 'number' },
+          { key: 'bleedImmune', label: 'Removes Bleeding', type: 'checkbox' },
+          { key: 'reqLevel', label: 'Req Level', type: 'number' }
         ]
       },
       {
         id: 'manaFlask',
         name: 'Mana Flask',
         role: 'utility',
-        badge: 'UTILITY SLOT',
+        badge: 'UTILITY · FLASK',
+        slotType: 'flask',
         gridStyle: 'grid-column: 8 / 9; grid-row: 6 / 8;',
-        isUtilityOnly: true,
         lookFor: 'Latest Base Tier + Charges per Second / Recovery',
         tips: [
           'Essential for sustaining Thrashing Vines on long boss fights.',
-          'Look for Charges per Second or Increased Charges Gained.'
+          'Look for Charges per Second, Increased Recovery, or Increased Charges Gained.'
+        ],
+        fields: [
+          { key: 'name', label: 'Flask Name', type: 'text' },
+          { key: 'recovery', label: 'Mana Recovered', type: 'number' },
+          { key: 'instantPct', label: '% Instant Recovery', type: 'number' },
+          { key: 'chargesPerSec', label: 'Charges / sec', type: 'number' },
+          { key: 'chargesGained', label: '% Charges Gained', type: 'number' },
+          { key: 'maxUses', label: 'Max Uses', type: 'number' },
+          { key: 'reqLevel', label: 'Req Level', type: 'number' }
         ]
       },
       {
@@ -699,7 +725,7 @@
         badge: 'UTILITY SLOT',
         gridStyle: 'grid-column: 3 / 7; grid-row: 7 / 8;',
         size: 'charms',
-        isUtilityOnly: true,
+        isContainer: true,
         lookFor: 'Thawing (Freeze), Dousing (Ignite), Amethyst (Chaos)',
         tips: [
           'Thawing Charm (Freeze immunity) is your #1 default slot.',
@@ -707,6 +733,72 @@
         ]
       }
     ];
+
+    const CHARM_FIELDS = [
+      { key: 'name', label: 'Charm Name', type: 'text' },
+      { key: 'charmDuration', label: 'Duration (sec)', type: 'number' },
+      { key: 'chargesPerSec', label: 'Charges / sec', type: 'number' },
+      { key: 'chargesGained', label: '% Charges Gained', type: 'number' },
+      { key: 'chargesUsed', label: '% Reduced Charges Used', type: 'number' },
+      { key: 'rarity', label: '% Item Rarity', type: 'number' },
+      { key: 'reqLevel', label: 'Req Level', type: 'number' }
+    ];
+
+    const JEWEL_FIELDS = [
+      { key: 'name', label: 'Jewel Name', type: 'text' },
+      { key: 'spellDmg', label: '% Spell / Phys / Plant Dmg', type: 'number' },
+      { key: 'critDmg', label: '% Crit Dmg Bonus', type: 'number' },
+      { key: 'castSpeed', label: '% Cast / Skill Speed', type: 'number' },
+      { key: 'esPct', label: '% Max Energy Shield', type: 'number' },
+      { key: 'aoe', label: '% Area of Effect', type: 'number' },
+      { key: 'recoup', label: '% Dmg Recouped as Life', type: 'number' },
+      { key: 'extraLight', label: '% Gain Extra Ele Dmg', type: 'number' },
+      { key: 'armourPct', label: '% Inc Armour', type: 'number' },
+      { key: 'manaRegen', label: '% Mana Regen', type: 'number' },
+      { key: 'moveSpeed', label: '% Movement Speed', type: 'number' },
+      { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+      { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+      { key: 'lightRes', label: 'Light Res %', type: 'number' },
+      { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+      { key: 'str', label: '+Strength', type: 'number' },
+      { key: 'dex', label: '+Dexterity', type: 'number' },
+      { key: 'int', label: '+Intelligence', type: 'number' }
+    ];
+
+    const CHARM_SLOTS = [1, 2, 3].map(n => ({
+      id: `charm${n}`,
+      name: `Charm ${n}`,
+      role: 'utility',
+      badge: `UTILITY · CHARM ${n}`,
+      slotType: 'charm',
+      lookFor: n === 1 ? 'Thawing Charm (Freeze Immunity) + Charges / Duration' : 'Dousing (Ignite), Amethyst (Chaos), or Staunching (Bleed)',
+      tips: [
+        'Thawing Charm (Freeze immunity) is your #1 default slot for campaign and maps.',
+        'Keep Dousing (Ignite), Grounding (Shock), and Amethyst (Chaos) charms handy to swap for Act 5–6 bosses.'
+      ],
+      fields: CHARM_FIELDS
+    }));
+
+    const JEWEL_SLOTS = [1, 2, 3].map(n => ({
+      id: `jewel${n}`,
+      name: `Jewel Socket ${n}`,
+      role: 'offense',
+      badge: `PASSIVE TREE · JEWEL ${n}`,
+      slotType: 'jewel',
+      lookFor: 'Sapphire Jewel: Spell Dmg (8–12%) + Crit Dmg (12–18%) + Cast Spd (2–4%) + Max ES (12–18%) — wait until your tree paths beside it',
+      tips: [
+        'Best base for Plant Oracle is a Sapphire Jewel: Spell Damage (8–12%), Critical Damage Bonus (12–18%), Cast Speed (2–4%), and Maximum Energy Shield (12–18%).',
+        'Patch 1.0 note: Regular jewels no longer roll Critical Hit Chance, while Critical Damage Bonus now rolls on Sapphire, Ruby, Emerald, and Diamond jewels.',
+        'Ignore jewel sockets early while leveling—allocate a socket once your passive tree already paths right next to it, or when you find a strong Time-Lost / Unique jewel.'
+      ],
+      fields: JEWEL_FIELDS
+    }));
+
+    const ALL_SLOTS = [...SLOTS.filter(s => !s.isContainer), ...CHARM_SLOTS, ...JEWEL_SLOTS];
+
+    function getSlotDef(slotId) {
+      return ALL_SLOTS.find(s => s.id === slotId) || ALL_SLOTS[0];
+    }
 
     const SPELL_STAGES = {
       manual: {
@@ -746,32 +838,94 @@
     };
 
     const PASSIVE_CHECKLISTS = {
-      ascendancy: [
-        { id: 'asc_entwined', title: '1. Entwined Realities / Pathing', desc: 'Opening Oracle ascendancy pathing toward Forced Outcome.' },
-        { id: 'asc_forced', title: '2. Forced Outcome', desc: 'Re-rolls missed crits until they succeed (50% less Crit Damage Bonus per re-roll in 1.0). Reliably triggers Cast on Critical.' },
-        { id: 'asc_unseen', title: '3. The Unseen Path', desc: 'Unlocks Oracle-only passive tree nodes for late-campaign & endgame scaling.' },
-        { id: 'asc_converging', title: '4. Converging Paths (Endgame)', desc: 'Final Ascendancy point for Maps scaling.' }
+      keyNodes: [
+        { id: 'kp_lasting', stage: 'Act 1–3', search: 'Lasting Incantations', title: 'Lasting Incantations', desc: 'Boosts skill duration so Entangle & Thrashing Vines stay up longer per cast.' },
+        { id: 'kp_wildsurge', stage: 'Act 2–4', search: 'Wildsurge Incantation', title: 'Wildsurge Incantation', desc: 'Major early-to-mid spell scaling cluster near the Druid/Spell start.' },
+        { id: 'kp_blossom', stage: 'Act 3–4', search: 'Dangerous Blossom', title: 'Dangerous Blossom', desc: 'Core Plant damage & area notable—huge clear and boss DPS bump.' },
+        { id: 'kp_constricting', stage: 'Act 4', search: 'Constricting', title: 'Constricting (Plant / Pin Cluster)', desc: 'Scales Plant Pin buildup and damage—sets up Screamcatcher Pacify-on-Pin.' },
+        { id: 'kp_jewel1', stage: 'Act 4–5', search: 'Jewel Socket', title: 'Jewel Socket #1 (Once Adjacent)', desc: 'Only allocate once your path touches it. Aim for a Sapphire Jewel (Spell Dmg 8–12%, Crit Dmg 12–18%, Cast Spd 2–4%, Max ES 12–18%).' },
+        { id: 'kp_crit', stage: 'Act 5', search: 'Critical', title: 'Crit Chance & Crit Damage Cluster', desc: 'Grab Crit Chance + Crit Damage Bonus nodes so Forced Outcome re-rolls stay high DPS.' },
+        { id: 'kp_es', stage: 'Act 5–6', search: 'Energy Shield', title: 'Energy Shield / Defence Cluster', desc: 'Stack % Max Energy Shield & Faster Start of Recharge alongside your 6 defensive gear slots.' },
+        { id: 'kp_jewel2', stage: 'Act 6 / Maps', search: 'Jewel Socket', title: 'Jewel Socket #2 (Endgame)', desc: 'Second Sapphire or Time-Lost Jewel socket once you push into Act 6 / early Maps.' }
       ],
-      philosophy: [
-        { id: 'tree_stage1', title: 'Stage 1: Early Spell / Plant / Cast Speed', desc: 'Prioritize Spell, Physical, Plant Damage, Cast Speed, Area, and Mana Regen while leveling.' },
-        { id: 'tree_stage2', title: 'Stage 2: Defense (ES / Life / Resists)', desc: 'Rely on your 6 defensive gear slots first, then grab nearby ES/Life/Resist clusters as Act 5–6 penalties hit.' },
-        { id: 'tree_stage3', title: 'Stage 3: Crit Chance & Crit Damage (Forced Outcome)', desc: 'Scale both Crit Chance and Crit Damage Bonus so Forced Outcome re-rolls stay high DPS.' },
-        { id: 'tree_stage4', title: 'Stage 4: Endgame ES / Int / Pin & Phys Scaling', desc: 'Transition into Energy Shield, Intelligence (103+ for CoC), and Pin/Physical clusters in Maps.' }
+      ascendancy: [
+        { id: 'asc_entwined', stage: '2/8', search: 'Lesser Harm', title: '1. Lesser Harm (Pathing)', desc: 'Opening Oracle ascendancy node on the way to Forced Outcome.' },
+        { id: 'asc_forced', stage: '4/8', search: 'Forced Outcome', title: '2. Forced Outcome', desc: 'Re-rolls missed crits until they succeed (50% less Crit Damage Bonus per re-roll in 1.0). Powers Cast on Critical.' },
+        { id: 'asc_unseen', stage: '6/8', search: 'The Unseen Path', title: '3. The Unseen Path', desc: 'Unlocks Oracle-only passive tree nodes for late-campaign & endgame scaling.' },
+        { id: 'asc_converging', stage: '8/8', search: 'Entwined Realities', title: '4. Entwined Realities (Endgame)', desc: 'Final Ascendancy point for Maps scaling.' }
       ]
     };
 
     const GUIDE_CHECKLISTS = {
       act5: [
         { id: 'g_a5_cisterns', title: 'The Cisterns — +5% Max Life', desc: 'Destroy Roach Nests blocking the Waterwheel -> drink Mysterious Vial from Elwynian.' },
-        { id: 'g_a5_arena', title: 'The Grand Arena — +2 Passive Points', desc: 'Off Plaza of Patrons: kill Thrax -> return Veronica.' },
+        { id: 'g_a5_arena', title: 'The Grand Arena — +2 Passive Points', desc: 'Off Plaza of Patrons (summon Cedrus first): kill Thrax -> return Veronica to Hideaway.' },
         { id: 'g_a5_crypt', title: 'Blighted Crypt (Lv 58) — +40 Spirit', desc: 'Consume Gemcrust Skull (+40 Spirit). Elwynian gives Lv 14 Uncut Skill Gem (NOT Spirit Gem — Lv 14 Spirit Gems drop in Area Lv 59+ zones; Hooded One can Reshape gems for Gold).' },
-        { id: 'g_a5_pleasure', title: 'Den of Pleasure (Lv 59) — +2 Passive Points', desc: 'Off Fallen Estates: kill Armando.' },
+        { id: 'g_a5_pleasure', title: 'Den of Pleasure (Lv 59) — +2 Passive Points', desc: 'Off Fallen Estates / Undercroft: kill Armando, the Showman & use Book of Specialisation.' },
         { id: 'g_a5_chance', title: 'Free Orb of Chance', desc: 'Grab campaign Orb of Chance & keep stashing white Roaring Staves for Screamcatcher.' }
       ],
       act6: [
-        { id: 'g_a6_oriana', title: 'Oriana\'s Dream (Lv 63) — +2 Passive Points', desc: 'Defeat Oriana, the Fractured. Cap all 3 Elemental Resists at -50% penalty first.' },
-        { id: 'g_a6_beast', title: 'The Ziggurat Refuge (Lv 64) — Final Boss', desc: 'Defeat The Beast (Phys + Fire/Cold/Lightning), then speak to Doryani.' }
+        { id: 'g_a6_oriana', title: 'Oriana\'s Dream (Lv 63) — +2 Passive Points', desc: 'Defeat Oriana, the Fractured & use Book of Specialisation. Cap all 3 Elemental Resists at -50% penalty first.' },
+        { id: 'g_a6_beast', title: 'The Ziggurat Refuge (Lv 64) — Final Boss', desc: 'Defeat The Beast (Phys + Fire/Cold/Lightning) in the Nexus of Nightmare.' },
+        { id: 'sp_a6_doryani', title: 'Post-Act 6 · Speak to Doryani — +2 Passive Points', desc: 'After The Beast, travel to The Ziggurat Refuge on the World Map and talk to Doryani for the final campaign Book of Specialisation (+2).' }
       ]
+    };
+
+    // Patch 1.0 Campaign + Post-Campaign Passive Skill Point Quests (24 Campaign + 1 Expedition)
+    // Act 5–6 IDs match GUIDE_CHECKLISTS so checking either drawer stays synced.
+    const SKILL_POINT_QUESTS = [
+      { id: 'sp_a1_crowbell', act: '1', pts: 2, title: 'Act 1 · Hunting Grounds — The Crowbell (+2)' },
+      { id: 'sp_a1_lute', act: '1', pts: 2, title: 'Act 1 · Ogham Farmlands — Una\'s Lute (+2)' },
+      { id: 'sp_a2_kabala', act: '2', pts: 2, title: 'Act 2 · Keth — Kabala, Constrictor Queen (+2)' },
+      { id: 'sp_a2_letter', act: '2', pts: 2, title: 'Act 2 · Deshar — Final Letter to Shambrin (+2)' },
+      { id: 'sp_a3_silverfist', act: '3', pts: 2, title: 'Act 3 · Jungle Ruins — Mighty Silverfist (+2)' },
+      { id: 'sp_a3_heart', act: '3', pts: 2, title: 'Act 3 · Aggorat / Utzaal — Sacrificial Heart Altar (+2)' },
+      { id: 'sp_a4_omni', act: '4', pts: 2, title: 'Act 4 · Journey\'s End — Omniphobia / Dark Mists (+2)' },
+      { id: 'sp_a4_yama', act: '4', pts: 2, title: 'Act 4 · Halls of the Dead — Yama the White / Navali (+2)' },
+      { id: 'g_a5_arena', act: '5', pts: 2, title: 'Act 5 · The Grand Arena — Thrax / Veronica (+2)' },
+      { id: 'g_a5_pleasure', act: '5', pts: 2, title: 'Act 5 · Den of Pleasure — Armando, the Showman (+2)' },
+      { id: 'g_a6_oriana', act: '6', pts: 2, title: 'Act 6 · Oriana\'s Dream — Oriana, the Fractured (+2)' },
+      { id: 'sp_a6_doryani', act: '6', pts: 2, title: 'Post-Act 6 · Ziggurat Refuge — Speak to Doryani (+2)' },
+      { id: 'sp_end_olroth', act: 'maps', pts: 1, title: 'Endgame · Expedition — Olroth\'s Boon (+1)' }
+    ];
+
+    const PROGRESSION_BENCHMARKS = {
+      '4': {
+        label: 'End of Act 4',
+        minLv: 48, maxLv: 54,
+        expectedQuestPts: 16,
+        ascTarget: 2,
+        spiritTarget: 60,
+        intTarget: 0,
+        focusNote: 'Cap Ele Res at -30% penalty, finish Forced Outcome, and path toward Wildsurge Incantation.'
+      },
+      '5': {
+        label: 'Act 5 Progression',
+        minLv: 55, maxLv: 61,
+        expectedQuestPts: 20,
+        ascTarget: 2,
+        spiritTarget: 130,
+        intTarget: 103,
+        focusNote: 'Grab +40 Spirit in Blighted Crypt, hit Lv 58 & 103 Int for Cast on Critical, and keep 130 Spirit total.'
+      },
+      '6': {
+        label: 'Act 6 Finale',
+        minLv: 62, maxLv: 65,
+        expectedQuestPts: 24,
+        ascTarget: 3,
+        spiritTarget: 130,
+        intTarget: 103,
+        focusNote: 'Cap Ele Res at -50% penalty before Oriana & The Beast; talk to Doryani afterward for +2 Skill Points.'
+      },
+      'maps': {
+        label: 'Maps / Endgame',
+        minLv: 65, maxLv: 100,
+        expectedQuestPts: 24,
+        ascTarget: 4,
+        spiritTarget: 130,
+        intTarget: 103,
+        focusNote: 'Cap Ele Res at -60% (135% total), unlock Entwined Realities, and fill Sapphire Jewel Sockets.'
+      }
     };
 
     // =========================================================================
@@ -785,6 +939,7 @@
         manualTarget: 'equipped',
         sitesOffset: false,
         charLevel: 0,
+        inGameSkillPoints: '',
         baseStr: 0,
         baseDex: 0,
         baseInt: 0,
@@ -798,7 +953,8 @@
         },
         equipped: {},
         found: {},
-        checks: {}
+        checks: {},
+        customPassives: []
       };
     }
 
@@ -806,21 +962,29 @@
     let activeDrawer = null;
     let vitalsOpen = false;
     let accState = { equipped: false, manual: false, tips: false };
+    let drawerAccOpen = {};
+
+    function sanitizeState(rawParsed) {
+      const merged = {
+        ...createEmptyState(),
+        ...(rawParsed || {}),
+        bonuses: { ...createEmptyState().bonuses, ...((rawParsed && rawParsed.bonuses) || {}) },
+        equipped: (rawParsed && rawParsed.equipped) || {},
+        found: (rawParsed && rawParsed.found) || {},
+        checks: (rawParsed && rawParsed.checks) || {},
+        customPassives: Array.isArray(rawParsed && rawParsed.customPassives) ? rawParsed.customPassives : []
+      };
+      if (merged.selectedSlotId === 'charms' || !ALL_SLOTS.some(s => s.id === merged.selectedSlotId)) {
+        merged.selectedSlotId = 'weapon';
+      }
+      if (!ACT_PENALTIES[merged.act]) merged.act = '4';
+      return merged;
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = {
-            ...createEmptyState(),
-            ...parsed,
-            bonuses: { ...createEmptyState().bonuses, ...(parsed.bonuses || {}) },
-            equipped: parsed.equipped || {},
-            found: parsed.found || {},
-            checks: parsed.checks || {}
-          };
-        }
+        if (raw) state = sanitizeState(JSON.parse(raw));
       } catch (e) {
         state = createEmptyState();
       }
@@ -832,7 +996,13 @@
 
     function hasData(item) {
       if (!item) return false;
-      return Object.values(item).some(v => (typeof v === 'boolean' ? v : typeof v === 'number' ? v > 0 : typeof v === 'string' ? v.trim().length > 0 : false));
+      return Object.entries(item).some(([k, v]) => {
+        if (k === 'modLines') return Array.isArray(v) && v.length > 0;
+        if (typeof v === 'boolean') return v;
+        if (typeof v === 'number') return v > 0;
+        if (typeof v === 'string') return v.trim().length > 0;
+        return false;
+      });
     }
 
     // =========================================================================
@@ -854,10 +1024,12 @@
       const effWeapon = overrideSlot === 'weapon' ? (overrideItem || {}) : (state.equipped.weapon || {});
       const is2H = !!(effWeapon.isTwoHanded || effWeapon.isScreamcatcher);
 
-      SLOTS.forEach(s => {
-        if (s.isUtilityOnly) return;
+      ALL_SLOTS.forEach(s => {
+        // Flasks & Charms only activate temporarily on use/trigger; exclude from permanent passive totals
+        if (s.slotType === 'flask' || s.slotType === 'charm') return;
         if (s.id === 'focus' && is2H) return;
         const it = overrideSlot === s.id ? (overrideItem || {}) : (state.equipped[s.id] || {});
+        if (!hasData(it)) return;
         fireRes += Number(it.fireRes) || 0;
         coldRes += Number(it.coldRes) || 0;
         lightRes += Number(it.lightRes) || 0;
@@ -887,7 +1059,6 @@
       };
     }
 
-    // Check if an currently equipped item fails Level or Str/Dex/Int requirements
     function equippedSlotFailsReq(slotId, totals) {
       const it = state.equipped[slotId];
       if (!hasData(it)) return false;
@@ -903,16 +1074,21 @@
     }
 
     // =========================================================================
-    // 4. ROBUST POE 2 CTRL+C TOOLTIP PARSER
+    // 4. ROBUST POE 2 CTRL+C TOOLTIP PARSER (WITH CLIPBOARD GUARD)
     // =========================================================================
+    function isAccidentalCodePaste(text) {
+      return /<!DOCTYPE|<html|<head|<body|<script|<div\b|<style\b|function\s+\w+\s*\(/i.test(text);
+    }
+
     function parsePoE2Tooltip(rawText, slotId) {
       const text = (rawText || '').trim();
       if (!text) return null;
-      // Reject accidental HTML / code / JSON pastes (e.g. still on clipboard after updating GitHub)
-      if (/^\s*(?:<!DOCTYPE|<html|<head|<body|<script|\{)/i.test(text) || text.length > 4000) {
-        return { _invalidPaste: true };
+      if (isAccidentalCodePaste(text)) {
+        return { _invalidCodePaste: true };
       }
+
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const slot = getSlotDef(slotId);
       const item = {};
 
       const classLine = lines.find(l => /^Item Class:/i.test(l));
@@ -933,37 +1109,46 @@
       }
 
       const header = lines.slice(0, 7).join(' ');
-      if (slotId === 'weapon' && /\b(?:Roaring\s+|Quarter)?Staff\b/i.test(header) && !/\bWand\b/i.test(header)) {
-        item.isTwoHanded = true;
+      if (slotId === 'weapon') {
+        if (/\b(?:Roaring\s+|Quarter)?Staff\b/i.test(header) && !/\bWand\b/i.test(header)) {
+          item.isTwoHanded = true;
+        }
+        if (/Lifesprig/i.test(text) || /Plant skill will be Overgrown/i.test(text)) {
+          item.lifesprigProc = true;
+          item.itemRarity = 'unique';
+        }
+        if (/Screamcatcher/i.test(text) || /Enemies Pinned by you are Pacified/i.test(text) || /Deal no Elemental Damage/i.test(text)) {
+          item.isScreamcatcher = true;
+          item.itemRarity = 'unique';
+          item.isTwoHanded = true;
+        }
       }
-      if (slotId === 'weapon' && (/Lifesprig/i.test(text) || /Plant skill will be Overgrown/i.test(text))) {
-        item.lifesprigProc = true;
-        item.itemRarity = 'unique';
+      if (slotId === 'focus' && /Allies in your Presence/i.test(text)) {
+        item.allyMods = true;
       }
-      if (slotId === 'weapon' && (/Screamcatcher/i.test(text) || /Enemies Pinned by you are Pacified/i.test(text) || /Deal no Elemental Damage/i.test(text))) {
-        item.isScreamcatcher = true;
-        item.itemRarity = 'unique';
-        item.isTwoHanded = true;
-      }
-      if (/Allies in your Presence/i.test(text)) item.allyMods = true;
 
       const acc = {
         spellLevels: 0, spellDmg: 0, moreSpellDmg: 0, castSpeed: 0,
         critChance: 0, critDmg: 0, extraLight: 0, spirit: 0,
         life: 0, fireRes: 0, coldRes: 0, lightRes: 0, chaosRes: 0,
-        es: 0, armour: 0, moveSpeed: 0, rarity: 0, mana: 0, manaRegen: 0,
+        es: 0, esPct: 0, armour: 0, armourPct: 0, aoe: 0, recoup: 0,
+        moveSpeed: 0, rarity: 0, mana: 0, manaRegen: 0,
         str: 0, dex: 0, int: 0,
-        reqLevel: 0, reqStr: 0, reqDex: 0, reqInt: 0
+        reqLevel: 0, reqStr: 0, reqDex: 0, reqInt: 0,
+        recovery: 0, instantPct: 0, chargesPerSec: 0, chargesGained: 0,
+        chargesUsed: 0, maxUses: 0, charmDuration: 0
       };
 
       let inReqBlock = false;
+      let dividerCount = 0;
+      const modLines = [];
 
       for (const rawLine of lines) {
-        // Strip (augmented) and (unmet) tags cleanly
-        const line = rawLine.replace(/\s*\((?:augmented|unmet)\)/gi, '').trim();
+        const line = rawLine.replace(/\s*\((?:augmented|unmet|implicit|enchant)\)/gi, '').trim();
 
         if (/^--------/.test(line)) {
           inReqBlock = false;
+          dividerCount++;
           continue;
         }
         if (/^Requirements:$/i.test(line)) {
@@ -971,7 +1156,7 @@
           continue;
         }
 
-        // Single-line Requirements format: "Requires: Level 40, 65 Int" or "Requires Level 52, 42 Str, 95 Int"
+        // Single-line Requirements format
         if (/^Requires:?/i.test(line)) {
           const lvM = line.match(/Level\s+(\d+)/i);
           const strM = line.match(/(\d+)\s+Str/i);
@@ -996,19 +1181,57 @@
         if (/Allies in your Presence/i.test(line)) continue;
 
         let m;
-        // Skill levels
+
+        // Collect readable mod lines for Flasks, Charms, and Jewels
+        if ((slot.slotType === 'flask' || slot.slotType === 'charm' || slot.slotType === 'jewel') && dividerCount >= 1) {
+          if (!/^(Item Level|Quality|Item Class|Rarity|Right click|Place into|Can only be|Corrupted)/i.test(line)) {
+            if (modLines.length < 6) modLines.push(line);
+          }
+        }
+
+        // --- Flask & Charm specific parsing ---
+        if (slot.slotType === 'flask') {
+          if ((m = line.match(/Recovers\s+(\d+)\s+(?:Life|Mana)/i))) acc.recovery = Math.max(acc.recovery, +m[1]);
+          if ((m = line.match(/(\d+)%\s+of Recovery applied Instantly/i))) acc.instantPct += +m[1];
+          if (/Instant Recovery/i.test(line) && !/(\d+)%/.test(line)) acc.instantPct = Math.max(acc.instantPct, 100);
+          if ((m = line.match(/Gains?\s+([\d.]+)\s+Charges?\s+per\s+Second/i))) acc.chargesPerSec += parseFloat(m[1]);
+          if ((m = line.match(/(\d+)%\s+increased Charges gained/i))) acc.chargesGained += +m[1];
+          if ((m = line.match(/Consumes\s+(\d+)\s+of\s+(\d+)\s+Charges/i))) {
+            const perUse = +m[1];
+            const totalChg = +m[2];
+            if (perUse > 0) acc.maxUses = Math.floor(totalChg / perUse);
+          }
+          if (/Removes?\s+Bleeding|Immunity to Bleeding/i.test(line)) item.bleedImmune = true;
+        }
+
+        if (slot.slotType === 'charm') {
+          if ((m = line.match(/Lasts\s+([\d.]+)\s+Seconds?/i))) acc.charmDuration = Math.max(acc.charmDuration, parseFloat(m[1]));
+          if ((m = line.match(/Gains?\s+([\d.]+)\s+Charges?\s+per\s+Second/i))) acc.chargesPerSec += parseFloat(m[1]);
+          if ((m = line.match(/(\d+)%\s+increased Charges gained/i))) acc.chargesGained += +m[1];
+          if ((m = line.match(/(\d+)%\s+reduced Charges per use/i)) || (m = line.match(/(\d+)%\s+reduced Charges used/i))) acc.chargesUsed += +m[1];
+          if ((m = line.match(/(\d+)%\s+increased Rarity of Items found/i))) acc.rarity += +m[1];
+        }
+
+        // --- Standard Gear & Jewel parsing ---
         if ((m = line.match(/\+(\d+)\s+to Level of all (?:Physical )?(?:Spell )?Skills/i))) {
           if (/Spell|Physical/i.test(line)) acc.spellLevels += +m[1];
         }
-        // Damage & Speed & Crit
-        if ((m = line.match(/(\d+)%\s+increased (?:Spell|Physical) Damage/i))) acc.spellDmg += +m[1];
-        if ((m = line.match(/(\d+)%\s+more Spell Damage/i))) acc.moreSpellDmg += +m[1];
-        if ((m = line.match(/(\d+)%\s+increased Cast Speed/i))) acc.castSpeed += +m[1];
-        if ((m = line.match(/(\d+)%\s+increased Critical (?:Hit|Strike) Chance/i))) acc.critChance += +m[1];
-        if ((m = line.match(/\+?(\d+)%\s+(?:to|increased) Critical Damage Bonus/i))) acc.critDmg += +m[1];
-        if ((m = line.match(/Gain\s+(\d+)%\s+of Damage as Extra Lightning Damage/i))) acc.extraLight += +m[1];
 
-        // Spirit, Life, Mana, Defenses
+        // Damage & Speed & Crit (gear + jewel phrasing)
+        if ((m = line.match(/(\d+)%\s+increased (?:Spell|Physical|Plant(?: Skill)?) Damage/i)) || (m = line.match(/(\d+)%\s+increased Damage with Plants/i))) acc.spellDmg += +m[1];
+        if ((m = line.match(/(\d+)%\s+more Spell Damage/i))) acc.moreSpellDmg += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased (?:Cast|Skill) Speed/i))) acc.castSpeed += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased (?:Spell\s+)?Critical (?:Hit|Strike) Chance/i))) acc.critChance += +m[1];
+        if ((m = line.match(/\+?(\d+)%\s+(?:to|increased)\s+(?:Spell\s+)?Critical Damage Bonus/i))) acc.critDmg += +m[1];
+        if ((m = line.match(/Gain\s+(\d+)%\s+of Damage as Extra (?:Lightning|Fire|Cold|Elemental) Damage/i))) acc.extraLight += +m[1];
+
+        // Jewel % Defenses / Utility
+        if ((m = line.match(/(\d+)%\s+increased maximum Energy Shield/i))) acc.esPct += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased Armour/i))) acc.armourPct += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased Area of Effect/i))) acc.aoe += +m[1];
+        if ((m = line.match(/(\d+)%\s+of Damage taken Recouped as Life/i))) acc.recoup += +m[1];
+
+        // Spirit, Life, Mana, Flat Defenses
         if ((m = line.match(/\+(\d+)\s+to Spirit/i)) || (m = line.match(/^Spirit:\s*(\d+)/i))) acc.spirit += +m[1];
         if ((m = line.match(/\+(\d+)\s+to maximum Life/i))) acc.life += +m[1];
         if ((m = line.match(/\+(\d+)\s+to maximum Mana/i))) acc.mana += +m[1];
@@ -1026,7 +1249,7 @@
 
         // Move speed, Rarity, Mana Regen
         if ((m = line.match(/(\d+)%\s+increased Movement Speed/i))) acc.moveSpeed += +m[1];
-        if ((m = line.match(/(\d+)%\s+increased Rarity of Items found/i))) acc.rarity += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased Rarity of Items found/i)) && slot.slotType !== 'charm') acc.rarity += +m[1];
         if ((m = line.match(/(\d+)%\s+increased Mana Regeneration Rate/i))) acc.manaRegen += +m[1];
 
         // Attribute Bonuses (Single, All, Dual)
@@ -1053,209 +1276,11 @@
         if (!acc.reqInt) acc.reqInt = 87;
       }
 
-      const slot = SLOTS.find(s => s.id === slotId);
+      if (modLines.length) item.modLines = modLines;
+
       const validKeys = new Set((slot.fields || []).map(f => f.key));
       Object.entries(acc).forEach(([k, v]) => { if (validKeys.has(k) && v > 0) item[k] = v; });
       return item;
-    }
-
-    // =========================================================================
-    // 6. VISUAL SLOT ICONS, RARITY THEMES & RENDERING
-    // =========================================================================
-    function esc(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    const RARITY_THEMES = {
-      unique: { text: '#e8944a', icon: '#e8944a', glow: 'rgba(175, 96, 37, 0.28)', border: 'rgba(175, 96, 37, 0.45)', label: 'Unique' },
-      rare:   { text: '#f3dc7a', icon: '#f3dc7a', glow: 'rgba(201, 168, 56, 0.24)', border: 'rgba(201, 168, 56, 0.40)', label: 'Rare' },
-      magic:  { text: '#94a3ff', icon: '#94a3ff', glow: 'rgba(92, 115, 242, 0.25)', border: 'rgba(92, 115, 242, 0.40)', label: 'Magic' },
-      normal: { text: '#e2e8f0', icon: '#cbd5e1', glow: 'rgba(148, 163, 184, 0.16)', border: 'rgba(148, 163, 184, 0.30)', label: 'Normal' }
-    };
-
-    const EMPTY_SUBTYPES = { weapon: 'wand', helmet: 'helm', body: 'cuirass' };
-
-    function getItemDisplayMeta(slotId, eq) {
-      if (!hasData(eq)) return { name: '', baseType: '', rarity: 'normal', subtype: EMPTY_SUBTYPES[slotId] || slotId };
-      const rawName = (eq.name || '').trim();
-      let displayName = rawName;
-      let baseType = (eq.baseType || '').trim();
-
-      // Backwards-compatible split if name was stored like "Lifesprig (Attuned Wand)"
-      if (!baseType && /\(([^)]+)\)$/.test(rawName)) {
-        const m = rawName.match(/^(.+?)\s*\(([^)]+)\)$/);
-        if (m) { displayName = m[1].trim(); baseType = m[2].trim(); }
-      }
-      if (!displayName) {
-        if (eq.isScreamcatcher) displayName = 'Screamcatcher';
-        else if (eq.lifesprigProc) displayName = 'Lifesprig';
-        else if (baseType) displayName = baseType;
-        else displayName = 'Equipped Item';
-      }
-
-      const combined = `${rawName} ${baseType} ${eq.itemClass || ''}`.toLowerCase();
-
-      // Infer rarity if not explicitly saved
-      let rarity = eq.itemRarity;
-      if (!rarity) {
-        if (eq.isScreamcatcher || eq.lifesprigProc || /lifesprig|screamcatcher/i.test(combined)) {
-          rarity = 'unique';
-        } else {
-          const statCount = ['spellLevels','spellDmg','moreSpellDmg','castSpeed','critChance','critDmg','life','es','armour','fireRes','coldRes','lightRes','chaosRes','spirit','moveSpeed','str','dex','int','manaRegen','rarity']
-            .filter(k => (Number(eq[k]) || 0) > 0).length;
-          rarity = statCount >= 3 ? 'rare' : statCount >= 1 ? 'magic' : 'normal';
-        }
-      }
-
-      // Dynamic subtype detection for matching SVG art
-      let subtype = slotId;
-      if (slotId === 'weapon') {
-        if (eq.isTwoHanded || eq.isScreamcatcher || /staff|quarterstaff|screamcatcher|chiming/i.test(combined)) subtype = 'staff';
-        else if (/sceptre/i.test(combined)) subtype = 'sceptre';
-        else if (/wand|lifesprig/i.test(combined)) subtype = 'wand';
-        else subtype = 'wand';
-      } else if (slotId === 'focus') {
-        if (/shield|buckler|tower|targe|crest/i.test(combined)) subtype = 'shield';
-        else if (/sceptre/i.test(combined) || eq.allyMods) subtype = 'sceptre';
-        else subtype = 'focus';
-      } else if (slotId === 'helmet') {
-        if (/circlet|crown|tiara|diadem|coronet/i.test(combined)) subtype = 'circlet';
-        else if (/hood|mask|cowl|cap/i.test(combined)) subtype = 'hood';
-        else subtype = 'helm';
-      } else if (slotId === 'body') {
-        if (/robe|vestment|regalia|raiment|garb|shroud|tunic/i.test(combined)) subtype = 'robe';
-        else if (/coat|mantle|jacket|jerkin|brigandine/i.test(combined)) subtype = 'coat';
-        else subtype = 'cuirass';
-      }
-
-      return { name: displayName, baseType, rarity, subtype };
-    }
-
-    function getSlotSvg(subtype, equipped, color) {
-      const stroke = equipped ? color : '#64748b';
-      const fillSoft = equipped ? color : '#475569';
-      const op = equipped ? '0.95' : '0.26';
-
-      const paths = {
-        // Ornate Druid / War Staff
-        staff: `
-          <path d="M18 46L46 18" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M41 13c3-3 8-3 10 0s2 7-1 10-7 3-10 0" stroke="${stroke}" stroke-width="2.2" fill="none"/>
-          <circle cx="46" cy="18" r="3.2" fill="${fillSoft}" fill-opacity="${equipped ? '0.65' : '0.2'}"/>
-          <path d="M35 23l6 6M22 42l-4 4" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
-        // Arcane Wand with glowing crystal tip
-        wand: `
-          <path d="M16 48L44 20" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round"/>
-          <polygon points="46,12 50,18 44,24 40,18" fill="${fillSoft}" fill-opacity="${equipped ? '0.45' : '0.15'}" stroke="${stroke}" stroke-width="1.8"/>
-          <path d="M46 8v2M54 18h-2M40 12l-1.5-1.5" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"/>`,
-        // Ceremonial Sceptre
-        sceptre: `
-          <path d="M19 46L39 26" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
-          <circle cx="44" cy="20" r="6.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.28' : '0.12'}" stroke="${stroke}" stroke-width="2"/>
-          <path d="M44 10v3M54 20h-3M37 13l2 2M51 27l-2-2" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
-        // Mystic Focus / Grimoire Crystal
-        focus: `
-          <polygon points="32,10 46,24 32,54 18,24" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M32 10v44M18 24h28" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.7"/>
-          <circle cx="32" cy="24" r="3.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.7' : '0.2'}"/>`,
-        // Armoured Shield
-        shield: `
-          <path d="M16 14l16-4 16 4v15c0 12-7 20-16 25-9-5-16-13-16-25V14z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M32 10v44M16 25h32" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.6"/>`,
-        // Helmet: Circlet / Crown
-        circlet: `
-          <path d="M14 40c0-11 8-18 18-18s18 7 18 18" stroke="${stroke}" stroke-width="2.2" fill="none"/>
-          <path d="M16 38l5-12 11 6 11-6 5 12z" fill="${fillSoft}" fill-opacity="${equipped ? '0.25' : '0.12'}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="32" cy="26" r="3" fill="${fillSoft}" fill-opacity="${equipped ? '0.75' : '0.2'}"/>`,
-        // Helmet: Hood / Mask
-        hood: `
-          <path d="M32 12c-11 0-18 9-18 21 0 7 4 13 9 16l9-4 9 4c5-3 9-9 9-16 0-12-7-21-18-21z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M23 30c3-2 6-2 9 0 3-2 6-2 9 0" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
-        // Helmet: Greathelm (Default)
-        helm: `
-          <path d="M17 30c0-10 6.5-17 15-17s15 7 15 17v13l-15 6-15-6V30z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M21 31h22M32 13v24" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
-        // Body: Mystic Robe
-        robe: `
-          <path d="M22 12l10 6 10-6 10 8-5 10-4-3 3 25H18l3-25-4 3-5-10 10-8z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M32 18v34M24 34h16" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.65"/>`,
-        // Body: Coat / Mantle
-        coat: `
-          <path d="M21 12h22l9 9-5 9-4-2v24H21V28l-4 2-5-9 9-9z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M27 12l5 12 5-12M32 24v28" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.7"/>`,
-        // Body: Cuirass / Plate (Default)
-        cuirass: `
-          <path d="M20 13l12 4 12-4 8 7-4 11-5-2-2 21H23l-2-21-5 2-4-11 8-7z" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M23 26c5 3 13 3 18 0M24 36h16" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.65"/>`,
-        // Amulet
-        amulet: `
-          <path d="M20 14c0 9 5 15 12 15s12-6 12-15" stroke="${stroke}" stroke-width="2" fill="none"/>
-          <polygon points="32,27 40,38 32,50 24,38" fill="${fillSoft}" fill-opacity="${equipped ? '0.35' : '0.14'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>`,
-        // Rings
-        ringL: `
-          <circle cx="32" cy="36" r="13" fill="none" stroke="${stroke}" stroke-width="2.6"/>
-          <polygon points="32,16 38,22 32,28 26,22" fill="${fillSoft}" fill-opacity="${equipped ? '0.55' : '0.18'}" stroke="${stroke}" stroke-width="1.8"/>`,
-        ringR: `
-          <circle cx="32" cy="36" r="13" fill="none" stroke="${stroke}" stroke-width="2.6"/>
-          <polygon points="32,16 38,22 32,28 26,22" fill="${fillSoft}" fill-opacity="${equipped ? '0.55' : '0.18'}" stroke="${stroke}" stroke-width="1.8"/>`,
-        // Gloves
-        gloves: `
-          <path d="M21 30V18a2.5 2.5 0 015 0v9m0-11a2.5 2.5 0 015 0v11m0-10a2.5 2.5 0 015 0v10m0-8a2.5 2.5 0 015 0v15c0 8-5 13-12 13h-4c-6 0-10-4-10-10v-8a2.5 2.5 0 015 0v3" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
-        // Belt
-        belt: `
-          <rect x="10" y="24" width="44" height="16" rx="4" fill="${fillSoft}" fill-opacity="${equipped ? '0.18' : '0.10'}" stroke="${stroke}" stroke-width="2.1"/>
-          <rect x="25" y="21" width="14" height="22" rx="2.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.35' : '0.15'}" stroke="${stroke}" stroke-width="2.1"/>
-          <circle cx="32" cy="32" r="2.2" fill="${stroke}"/>`,
-        // Boots
-        boots: `
-          <path d="M22 14h14v20l12 5c2 1 3 3 3 5v4H19V14h3z" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M22 24h14M19 42h32" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.65"/>`,
-        // Life Flask (crimson tint)
-        lifeFlask: `
-          <path d="M26 12h12v6l8 11c2 3 2 7 1 11-2 6-7 10-15 10s-13-4-15-10c-1-4-1-8 1-11l8-11v-6z" fill="${equipped ? '#ef5350' : '#ef5350'}" fill-opacity="${equipped ? '0.32' : '0.12'}" stroke="${equipped ? '#ef5350' : '#94a3b8'}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M24 12h16M19 36c6-3 20-3 26 0" stroke="${equipped ? '#fca5a5' : '#64748b'}" stroke-width="1.6"/>`,
-        // Mana Flask (sapphire tint)
-        manaFlask: `
-          <path d="M26 12h12v6l8 11c2 3 2 7 1 11-2 6-7 10-15 10s-13-4-15-10c-1-4-1-8 1-11l8-11v-6z" fill="${equipped ? '#4e9af1' : '#4e9af1'}" fill-opacity="${equipped ? '0.32' : '0.12'}" stroke="${equipped ? '#4e9af1' : '#94a3b8'}" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M24 12h16M19 36c6-3 20-3 26 0" stroke="${equipped ? '#93c5fd' : '#64748b'}" stroke-width="1.6"/>`,
-        // Charm Talisman
-        charm: `
-          <polygon points="32,12 46,32 32,52 18,32" fill="${fillSoft}" fill-opacity="${equipped ? '0.28' : '0.12'}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
-          <circle cx="32" cy="32" r="4" fill="${fillSoft}" fill-opacity="${equipped ? '0.6' : '0.2'}"/>`
-      };
-
-      const inner = paths[subtype] || paths.wand;
-      return `<svg viewBox="0 0 64 64" class="w-full h-full" style="opacity:${op};" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
-    }
-
-    function buildSlotTooltip(slot, eq, meta) {
-      if (!hasData(eq)) return `${slot.name} (Empty) — ${slot.lookFor}`;
-      const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
-      const parts = [`${meta.name}${meta.baseType ? ` (${meta.baseType})` : ''} [${theme.label}]`];
-      const stats = [];
-      if (eq.spellLevels) stats.push(`+${eq.spellLevels} Spell Lv`);
-      if (eq.moreSpellDmg) stats.push(`${eq.moreSpellDmg}% MORE Spell Dmg`);
-      if (eq.spellDmg) stats.push(`${eq.spellDmg}% Spell Dmg`);
-      if (eq.castSpeed) stats.push(`${eq.castSpeed}% Cast Spd`);
-      if (eq.spirit) stats.push(`+${eq.spirit} Spirit`);
-      if (eq.life) stats.push(`+${eq.life} Life`);
-      if (eq.es) stats.push(`${eq.es} ES`);
-      if (eq.armour) stats.push(`${eq.armour} Armour`);
-      if (eq.moveSpeed) stats.push(`${eq.moveSpeed}% Move Spd`);
-      const res = [eq.fireRes && `F:${eq.fireRes}%`, eq.coldRes && `C:${eq.coldRes}%`, eq.lightRes && `L:${eq.lightRes}%`, eq.chaosRes && `Ch:${eq.chaosRes}%`].filter(Boolean);
-      if (res.length) stats.push(res.join(' '));
-      if (stats.length) parts.push(stats.join(' · '));
-      return parts.join('\n');
-    }
-
-    function getKeyStatSummary(eq) {
-      if (!eq) return '';
-      if (eq.spellLevels) return `+${eq.spellLevels} Spell Lv`;
-      if (eq.spirit) return `+${eq.spirit} Spirit`;
-      if (eq.moveSpeed) return `+${eq.moveSpeed}% Move`;
-      if (eq.life) return `+${eq.life} Life`;
-      if (eq.es) return `${eq.es} ES`;
-      return '';
     }
 
     // =========================================================================
@@ -1263,12 +1288,36 @@
     // =========================================================================
     function scoreItem(slotId, item, screamActive = false) {
       if (!hasData(item)) return { off: 0, def: 0, total: 0 };
+      const slot = getSlotDef(slotId);
       const n = (k) => Number(item[k]) || 0;
 
+      // Flask scoring
+      if (slot.slotType === 'flask') {
+        let def = n('recovery') * 0.08 + n('instantPct') * 0.9 + n('chargesPerSec') * 45 + n('chargesGained') * 0.45 + n('maxUses') * 5;
+        if (item.bleedImmune) def += 30;
+        return { off: 0, def: Math.round(def), total: Math.round(def) };
+      }
+
+      // Charm scoring
+      if (slot.slotType === 'charm') {
+        const def = n('charmDuration') * 12 + n('chargesPerSec') * 60 + n('chargesGained') * 0.6 + n('chargesUsed') * 0.8 + n('rarity') * 0.5 + ((item.modLines || []).length * 4);
+        return { off: 0, def: Math.round(def), total: Math.round(def) };
+      }
+
+      // Jewel scoring (Patch 1.0 Sapphire priorities)
+      if (slot.slotType === 'jewel') {
+        let off = n('spellDmg') * 2.2 + n('critDmg') * 2.0 + n('castSpeed') * 5.0 + n('aoe') * 1.1 + n('manaRegen') * 0.6;
+        if (!screamActive) off += n('extraLight') * 2.2;
+        let def = n('esPct') * 2.0 + n('recoup') * 1.4 + n('armourPct') * 0.6 + n('moveSpeed') * 3.0
+          + (n('fireRes') + n('coldRes') + n('lightRes')) * 1.3 + n('chaosRes') * 1.0
+          + (n('str') + n('int')) * 0.6 + n('dex') * 0.25;
+        return { off: Math.round(off), def: Math.round(def), total: Math.round(off + def) };
+      }
+
+      // Standard Gear scoring
       let off = 0;
       let def = 0;
 
-      // Offense scaling (Patch 1.0 Forced Outcome + Screamcatcher accurate)
       off += n('spellLevels') * 38;
       off += n('moreSpellDmg') * 1.35;
       off += n('spellDmg') * 0.75;
@@ -1280,11 +1329,10 @@
       off += n('manaRegen') * 0.35;
       if (item.lifesprigProc) off += 32;
       if (item.isScreamcatcher) {
-        off += 35; // Eternal Screams + Pin synergy
-        def += 25; // Pacifies Pinned enemies
+        off += 35;
+        def += 25;
       }
 
-      // Defense & Utility scaling
       def += n('life') * 0.9;
       def += (n('fireRes') + n('coldRes') + n('lightRes')) * 1.15;
       def += n('chaosRes') * 0.85;
@@ -1296,18 +1344,17 @@
       def += n('rarity') * 0.25;
       def += n('moveSpeed') * (slotId === 'boots' ? 2.2 : 1.2);
 
-      // Spirit budget value (130 target for CoC + Ravenous Swarm)
       const sp = n('spirit');
       if (sp > 0) {
         def += Math.min(sp, 60) * 0.9 + Math.max(0, sp - 60) * 0.25;
       }
 
-      const slot = SLOTS.find(s => s.id === slotId);
       const total = slot.role === 'defense' ? def * 1.25 + off * 0.65 : off * 1.25 + def * 0.65;
       return { off: Math.round(off), def: Math.round(def), total: Math.round(total) };
     }
 
     function compareSlot(slotId) {
+      const slot = getSlotDef(slotId);
       const cur = state.equipped[slotId] || {};
       const fnd = state.found[slotId] || {};
       if (!hasData(fnd)) return null;
@@ -1345,7 +1392,6 @@
       const charLv = Number(state.charLevel) || 0;
       const baseAllZero = (Number(state.baseStr) || 0) === 0 && (Number(state.baseDex) || 0) === 0 && (Number(state.baseInt) || 0) === 0;
 
-      // Level check
       if (fVal('reqLevel') > 0) {
         if (charLv === 0) {
           reqNotes.push(`Requires Lv ${fVal('reqLevel')} (set your Lv above to check)`);
@@ -1355,7 +1401,6 @@
         }
       }
 
-      // Attribute Pre-Equip checks
       const checkAttrReq = (label, req, preVal, newItemBonus) => {
         if (req <= 0) return;
         if (preVal < req) {
@@ -1375,8 +1420,8 @@
 
       // Ripple / Cascade check against ALL OTHER equipped slots
       const cascadeIssues = [];
-      SLOTS.forEach(s => {
-        if (s.isUtilityOnly || s.id === slotId) return;
+      ALL_SLOTS.forEach(s => {
+        if (s.id === slotId || s.slotType === 'flask' || s.slotType === 'charm') return;
         if (is2HVsCombo && s.id === 'focus') return;
         const other = state.equipped[s.id];
         if (!hasData(other)) return;
@@ -1391,59 +1436,96 @@
         }
       });
 
-      const allReqMet = hasReq && !cannotEquip && cascadeIssues.length === 0 && (fVal('reqLevel') === 0 || charLv > 0) && (!baseAllZero || (fVal('reqStr') === 0 && fVal('reqDex') === 0 && fVal('reqInt') === 0));
+      const allReqMet = hasReq && !cannotEquip && cascadeIssues.length === 0
+        && (fVal('reqLevel') === 0 || charLv > 0)
+        && (!baseAllZero || (fVal('reqStr') === 0 && fVal('reqDex') === 0 && fVal('reqInt') === 0));
 
       // --- Stat Diffs ---
       const diffs = [];
       const track = (label, delta, suffix = '') => {
         if (delta !== 0) diffs.push({ label: `${delta > 0 ? '+' : ''}${delta}${suffix} ${label}`, pos: delta > 0 });
       };
-      track('Spell Lv', fVal('spellLevels') - cVal('spellLevels'));
-      track('Spell Dmg', fVal('spellDmg') - cVal('spellDmg'), '%');
-      track('MORE Spell Dmg', fVal('moreSpellDmg') - cVal('moreSpellDmg'), '%');
-      track('Cast Spd', fVal('castSpeed') - cVal('castSpeed'), '%');
-      track('Crit Chance', fVal('critChance') - cVal('critChance'), '%');
-      track('Crit Dmg', fVal('critDmg') - cVal('critDmg'), '%');
-      track('Life', after.life - before.life);
-      track('ES', after.es - before.es);
-      track('Armour', after.armour - before.armour);
-      track('Fire Res', after.fireRes - before.fireRes, '%');
-      track('Cold Res', after.coldRes - before.coldRes, '%');
-      track('Light Res', after.lightRes - before.lightRes, '%');
-      track('Chaos Res', after.chaosRes - before.chaosRes, '%');
-      track('Spirit', after.spirit - before.spirit);
-      track('Str', after.strTotal - before.strTotal);
-      track('Dex', after.dexTotal - before.dexTotal);
-      track('Int', after.intTotal - before.intTotal);
-      if (slotId === 'boots') track('Move Spd', fVal('moveSpeed') - cVal('moveSpeed'), '%');
+
+      if (slot.slotType === 'flask') {
+        track('Recovery', fVal('recovery') - cVal('recovery'));
+        track('Instant', fVal('instantPct') - cVal('instantPct'), '%');
+        track('Chg/sec', Number((fVal('chargesPerSec') - cVal('chargesPerSec')).toFixed(2)));
+        track('Chg Gained', fVal('chargesGained') - cVal('chargesGained'), '%');
+        track('Uses', fVal('maxUses') - cVal('maxUses'));
+        if (fnd.bleedImmune && !cur.bleedImmune) diffs.push({ label: '+Removes Bleed', pos: true });
+        if (!fnd.bleedImmune && cur.bleedImmune) diffs.push({ label: '-Removes Bleed', pos: false });
+      } else if (slot.slotType === 'charm') {
+        track('Duration', Number((fVal('charmDuration') - cVal('charmDuration')).toFixed(1)), 's');
+        track('Chg/sec', Number((fVal('chargesPerSec') - cVal('chargesPerSec')).toFixed(2)));
+        track('Chg Gained', fVal('chargesGained') - cVal('chargesGained'), '%');
+        track('Reduced Chg', fVal('chargesUsed') - cVal('chargesUsed'), '%');
+        track('Item Rarity', fVal('rarity') - cVal('rarity'), '%');
+      } else if (slot.slotType === 'jewel') {
+        track('Spell/Plant Dmg', fVal('spellDmg') - cVal('spellDmg'), '%');
+        track('Crit Dmg', fVal('critDmg') - cVal('critDmg'), '%');
+        track('Cast Spd', fVal('castSpeed') - cVal('castSpeed'), '%');
+        track('Max ES', fVal('esPct') - cVal('esPct'), '%');
+        track('AoE', fVal('aoe') - cVal('aoe'), '%');
+        track('Recoup', fVal('recoup') - cVal('recoup'), '%');
+        track('Extra Ele', fVal('extraLight') - cVal('extraLight'), '%');
+        track('Armour', fVal('armourPct') - cVal('armourPct'), '%');
+        track('Mana Regen', fVal('manaRegen') - cVal('manaRegen'), '%');
+        track('Move Spd', fVal('moveSpeed') - cVal('moveSpeed'), '%');
+        track('Fire Res', after.fireRes - before.fireRes, '%');
+        track('Cold Res', after.coldRes - before.coldRes, '%');
+        track('Light Res', after.lightRes - before.lightRes, '%');
+        track('Chaos Res', after.chaosRes - before.chaosRes, '%');
+        track('Str', after.strTotal - before.strTotal);
+        track('Dex', after.dexTotal - before.dexTotal);
+        track('Int', after.intTotal - before.intTotal);
+      } else {
+        track('Spell Lv', fVal('spellLevels') - cVal('spellLevels'));
+        track('Spell Dmg', fVal('spellDmg') - cVal('spellDmg'), '%');
+        track('MORE Spell Dmg', fVal('moreSpellDmg') - cVal('moreSpellDmg'), '%');
+        track('Cast Spd', fVal('castSpeed') - cVal('castSpeed'), '%');
+        track('Crit Chance', fVal('critChance') - cVal('critChance'), '%');
+        track('Crit Dmg', fVal('critDmg') - cVal('critDmg'), '%');
+        track('Life', after.life - before.life);
+        track('ES', after.es - before.es);
+        track('Armour', after.armour - before.armour);
+        track('Fire Res', after.fireRes - before.fireRes, '%');
+        track('Cold Res', after.coldRes - before.coldRes, '%');
+        track('Light Res', after.lightRes - before.lightRes, '%');
+        track('Chaos Res', after.chaosRes - before.chaosRes, '%');
+        track('Spirit', after.spirit - before.spirit);
+        track('Str', after.strTotal - before.strTotal);
+        track('Dex', after.dexTotal - before.dexTotal);
+        track('Int', after.intTotal - before.intTotal);
+        if (slotId === 'boots') track('Move Spd', fVal('moveSpeed') - cVal('moveSpeed'), '%');
+        if (fVal('rarity') !== cVal('rarity')) track('Item Rarity', fVal('rarity') - cVal('rarity'), '%');
+      }
 
       // --- Smart Build Alerts ---
       const alerts = [];
       const actName = state.act === 'maps' ? 'Maps' : `Act ${state.act}`;
       if (is2HVsCombo) alerts.push({ type: 'info', text: '2H Staff compared against Weapon + Offhand combined.' });
 
-      // CoC 103 Int Threshold
-      if (before.intTotal >= 103 && after.intTotal < 103) {
-        alerts.push({ type: 'danger', text: `Int drops below 103 (${before.intTotal} → ${after.intTotal}) — breaks Cast on Critical!` });
-      } else if (before.intTotal < 103 && after.intTotal >= 103) {
-        alerts.push({ type: 'ok', text: `Int reaches ${after.intTotal}/103 — meets Cast on Critical requirement!` });
-      }
+      if (slot.slotType !== 'flask' && slot.slotType !== 'charm') {
+        if (before.intTotal >= 103 && after.intTotal < 103) {
+          alerts.push({ type: 'danger', text: `Int drops below 103 (${before.intTotal} → ${after.intTotal}) — breaks Cast on Critical!` });
+        } else if (before.intTotal < 103 && after.intTotal >= 103) {
+          alerts.push({ type: 'ok', text: `Int reaches ${after.intTotal}/103 — meets Cast on Critical requirement!` });
+        }
 
-      // Spirit Thresholds
-      if (before.spirit >= 130 && after.spirit < 130) {
-        alerts.push({ type: 'warn', text: `Spirit drops ${before.spirit} → ${after.spirit} (below 130 for CoC + Ravenous Swarm).` });
-      } else if (before.spirit >= 100 && after.spirit < 100) {
-        alerts.push({ type: 'danger', text: `Spirit drops ${before.spirit} → ${after.spirit} (below 100 for Cast on Critical).` });
-      }
+        if (before.spirit >= 130 && after.spirit < 130) {
+          alerts.push({ type: 'warn', text: `Spirit drops ${before.spirit} → ${after.spirit} (below 130 for CoC + Ravenous Swarm).` });
+        } else if (before.spirit >= 100 && after.spirit < 100) {
+          alerts.push({ type: 'danger', text: `Spirit drops ${before.spirit} → ${after.spirit} (below 100 for Cast on Critical).` });
+        }
 
-      // Resist Cap Warnings
-      [
-        { n: 'Fire Res', b: before.fireRes, a: after.fireRes },
-        { n: 'Cold Res', b: before.coldRes, a: after.coldRes },
-        { n: 'Light Res', b: before.lightRes, a: after.lightRes }
-      ].forEach(r => {
-        if (r.a < 75 && r.a < r.b) alerts.push({ type: 'danger', text: `${r.n}: ${r.b}% → ${r.a}% in ${actName} (below 75% cap).` });
-      });
+        [
+          { n: 'Fire Res', b: before.fireRes, a: after.fireRes },
+          { n: 'Cold Res', b: before.coldRes, a: after.coldRes },
+          { n: 'Light Res', b: before.lightRes, a: after.lightRes }
+        ].forEach(r => {
+          if (r.a < 75 && r.a < r.b) alerts.push({ type: 'danger', text: `${r.n}: ${r.b}% → ${r.a}% in ${actName} (below 75% cap).` });
+        });
+      }
 
       if (slotId === 'focus' && fnd.allyMods) {
         alerts.push({ type: 'warn', text: 'Sceptre "Allies in your Presence" damage mods do NOT buff your Plant spells.' });
@@ -1455,13 +1537,244 @@
         alerts.push({ type: 'ok', text: 'Screamcatcher detected: +3 Phys Lv, MORE Spell Dmg, +30 Int, Pacify on Pin.' });
       }
 
-      const rawVerdict = (!hasData(cur) || totDiff >= 12) ? 'UPGRADE' : (totDiff <= -12 ? 'KEEP CURRENT' : 'SIDEGRADE');
+      const threshold = (slot.slotType === 'flask' || slot.slotType === 'charm' || slot.slotType === 'jewel') ? 6 : 12;
+      const rawVerdict = (!hasData(cur) || totDiff >= threshold) ? 'UPGRADE' : (totDiff <= -threshold ? 'KEEP CURRENT' : 'SIDEGRADE');
       const verdict = (rawVerdict === 'UPGRADE' && (cannotEquip || cascadeIssues.length > 0)) ? 'UPGRADE — CANNOT EQUIP YET' : rawVerdict;
 
       return {
         verdict, offDiff, defDiff, diffs, alerts,
-        hasReq, allReqMet, reqIssues, reqNotes, cascadeIssues, is2HVsCombo
+        hasReq, allReqMet, reqIssues, reqNotes, cascadeIssues, is2HVsCombo,
+        modLines: fnd.modLines || []
       };
+    }
+
+    // =========================================================================
+    // 6. VISUAL SLOT ICONS, RARITY THEMES & METADATA
+    // =========================================================================
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const RARITY_THEMES = {
+      unique: { text: '#e8944a', icon: '#e8944a', glow: 'rgba(175, 96, 37, 0.28)', border: 'rgba(175, 96, 37, 0.45)', label: 'Unique' },
+      rare:   { text: '#f3dc7a', icon: '#f3dc7a', glow: 'rgba(201, 168, 56, 0.24)', border: 'rgba(201, 168, 56, 0.40)', label: 'Rare' },
+      magic:  { text: '#94a3ff', icon: '#94a3ff', glow: 'rgba(92, 115, 242, 0.25)', border: 'rgba(92, 115, 242, 0.40)', label: 'Magic' },
+      normal: { text: '#e2e8f0', icon: '#cbd5e1', glow: 'rgba(148, 163, 184, 0.16)', border: 'rgba(148, 163, 184, 0.30)', label: 'Normal' }
+    };
+
+    const EMPTY_SUBTYPES = {
+      weapon: 'wand',
+      focus: 'focus',
+      helmet: 'helm',
+      body: 'cuirass',
+      amulet: 'amulet',
+      ringL: 'ringL',
+      ringR: 'ringR',
+      gloves: 'gloves',
+      belt: 'belt',
+      boots: 'boots',
+      lifeFlask: 'lifeFlask',
+      manaFlask: 'manaFlask',
+      charm1: 'charm',
+      charm2: 'charm',
+      charm3: 'charm',
+      jewel1: 'jewel',
+      jewel2: 'jewel',
+      jewel3: 'jewel'
+    };
+
+    function getItemDisplayMeta(slotId, eq) {
+      const emptySub = EMPTY_SUBTYPES[slotId] || 'wand';
+      if (!hasData(eq)) return { name: '', baseType: '', rarity: 'normal', subtype: emptySub, iconTint: null };
+
+      const rawName = (eq.name || '').trim();
+      let displayName = rawName;
+      let baseType = (eq.baseType || '').trim();
+
+      if (!baseType && /\(([^)]+)\)$/.test(rawName)) {
+        const m = rawName.match(/^(.+?)\s*\(([^)]+)\)$/);
+        if (m) { displayName = m[1].trim(); baseType = m[2].trim(); }
+      }
+      if (!displayName) {
+        if (eq.isScreamcatcher) displayName = 'Screamcatcher';
+        else if (eq.lifesprigProc) displayName = 'Lifesprig';
+        else if (baseType) displayName = baseType;
+        else displayName = 'Equipped Item';
+      }
+
+      const combined = `${rawName} ${baseType} ${eq.itemClass || ''}`.toLowerCase();
+
+      let rarity = eq.itemRarity;
+      if (!rarity) {
+        if (slotId === 'weapon' && (eq.isScreamcatcher || eq.lifesprigProc || /lifesprig|screamcatcher/i.test(combined))) {
+          rarity = 'unique';
+        } else {
+          const statCount = ['spellLevels','spellDmg','moreSpellDmg','castSpeed','critChance','critDmg','life','es','esPct','armour','fireRes','coldRes','lightRes','chaosRes','spirit','moveSpeed','str','dex','int','manaRegen','rarity','instantPct','chargesPerSec']
+            .filter(k => (Number(eq[k]) || 0) > 0).length;
+          rarity = statCount >= 3 ? 'rare' : statCount >= 1 ? 'magic' : 'normal';
+        }
+      }
+
+      let subtype = emptySub;
+      let iconTint = null;
+
+      if (slotId === 'weapon') {
+        if (eq.isTwoHanded || eq.isScreamcatcher || /staff|quarterstaff|screamcatcher|chiming/i.test(combined)) subtype = 'staff';
+        else if (/sceptre/i.test(combined)) subtype = 'sceptre';
+        else subtype = 'wand';
+      } else if (slotId === 'focus') {
+        if (/shield|buckler|tower|targe|crest/i.test(combined)) subtype = 'shield';
+        else if (/sceptre/i.test(combined) || eq.allyMods) subtype = 'sceptre';
+        else subtype = 'focus';
+      } else if (slotId === 'helmet') {
+        if (/circlet|crown|tiara|diadem|coronet/i.test(combined)) subtype = 'circlet';
+        else if (/hood|mask|cowl|cap/i.test(combined)) subtype = 'hood';
+        else subtype = 'helm';
+      } else if (slotId === 'body') {
+        if (/robe|vestment|regalia|raiment|garb|shroud|tunic/i.test(combined)) subtype = 'robe';
+        else if (/coat|mantle|jacket|jerkin|brigandine/i.test(combined)) subtype = 'coat';
+        else subtype = 'cuirass';
+      } else if (slotId.startsWith('charm')) {
+        subtype = 'charm';
+        if (/thawing|freeze|sapphire/i.test(combined)) iconTint = '#38bdf8';
+        else if (/dousing|ignite|ruby/i.test(combined)) iconTint = '#fb923c';
+        else if (/grounding|shock|topaz/i.test(combined)) iconTint = '#facc15';
+        else if (/amethyst|chaos|antidote|poison/i.test(combined)) iconTint = '#c084fc';
+        else if (/staunching|bleed/i.test(combined)) iconTint = '#ef5350';
+        else if (/golden/i.test(combined)) iconTint = '#f3dc7a';
+        else if (/stone|stun/i.test(combined)) iconTint = '#94a3b8';
+      } else if (slotId.startsWith('jewel')) {
+        subtype = 'jewel';
+        if (/sapphire/i.test(combined)) iconTint = '#4e9af1';
+        else if (/ruby/i.test(combined)) iconTint = '#ef5350';
+        else if (/emerald/i.test(combined)) iconTint = '#34c77b';
+        else if (/diamond/i.test(combined)) iconTint = '#e2e8f0';
+        else if (/time-lost|timeless/i.test(combined)) iconTint = '#c084fc';
+      }
+
+      return { name: displayName, baseType, rarity, subtype, iconTint };
+    }
+
+    function getSlotSvg(subtype, equipped, color) {
+      const stroke = equipped ? color : '#64748b';
+      const fillSoft = equipped ? color : '#475569';
+      const op = equipped ? '0.95' : '0.26';
+
+      const paths = {
+        staff: `
+          <path d="M18 46L46 18" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M41 13c3-3 8-3 10 0s2 7-1 10-7 3-10 0" stroke="${stroke}" stroke-width="2.2" fill="none"/>
+          <circle cx="46" cy="18" r="3.2" fill="${fillSoft}" fill-opacity="${equipped ? '0.65' : '0.2'}"/>
+          <path d="M35 23l6 6M22 42l-4 4" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
+        wand: `
+          <path d="M16 48L44 20" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round"/>
+          <polygon points="46,12 50,18 44,24 40,18" fill="${fillSoft}" fill-opacity="${equipped ? '0.45' : '0.15'}" stroke="${stroke}" stroke-width="1.8"/>
+          <path d="M46 8v2M54 18h-2M40 12l-1.5-1.5" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"/>`,
+        sceptre: `
+          <path d="M19 46L39 26" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="44" cy="20" r="6.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.28' : '0.12'}" stroke="${stroke}" stroke-width="2"/>
+          <path d="M44 10v3M54 20h-3M37 13l2 2M51 27l-2-2" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
+        focus: `
+          <polygon points="32,10 46,24 32,54 18,24" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M32 10v44M18 24h28" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.7"/>
+          <circle cx="32" cy="24" r="3.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.7' : '0.2'}"/>`,
+        shield: `
+          <path d="M16 14l16-4 16 4v15c0 12-7 20-16 25-9-5-16-13-16-25V14z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M32 10v44M16 25h32" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.6"/>`,
+        circlet: `
+          <path d="M14 40c0-11 8-18 18-18s18 7 18 18" stroke="${stroke}" stroke-width="2.2" fill="none"/>
+          <path d="M16 38l5-12 11 6 11-6 5 12z" fill="${fillSoft}" fill-opacity="${equipped ? '0.25' : '0.12'}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="32" cy="26" r="3" fill="${fillSoft}" fill-opacity="${equipped ? '0.75' : '0.2'}"/>`,
+        hood: `
+          <path d="M32 12c-11 0-18 9-18 21 0 7 4 13 9 16l9-4 9 4c5-3 9-9 9-16 0-12-7-21-18-21z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M23 30c3-2 6-2 9 0 3-2 6-2 9 0" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
+        helm: `
+          <path d="M17 30c0-10 6.5-17 15-17s15 7 15 17v13l-15 6-15-6V30z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M21 31h22M32 13v24" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
+        robe: `
+          <path d="M22 12l10 6 10-6 10 8-5 10-4-3 3 25H18l3-25-4 3-5-10 10-8z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M32 18v34M24 34h16" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.65"/>`,
+        coat: `
+          <path d="M21 12h22l9 9-5 9-4-2v24H21V28l-4 2-5-9 9-9z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M27 12l5 12 5-12M32 24v28" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.7"/>`,
+        cuirass: `
+          <path d="M20 13l12 4 12-4 8 7-4 11-5-2-2 21H23l-2-21-5 2-4-11 8-7z" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M23 26c5 3 13 3 18 0M24 36h16" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.65"/>`,
+        amulet: `
+          <path d="M20 14c0 9 5 15 12 15s12-6 12-15" stroke="${stroke}" stroke-width="2" fill="none"/>
+          <polygon points="32,27 40,38 32,50 24,38" fill="${fillSoft}" fill-opacity="${equipped ? '0.35' : '0.14'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>`,
+        ringL: `
+          <circle cx="32" cy="36" r="13" fill="none" stroke="${stroke}" stroke-width="2.6"/>
+          <polygon points="32,16 38,22 32,28 26,22" fill="${fillSoft}" fill-opacity="${equipped ? '0.55' : '0.18'}" stroke="${stroke}" stroke-width="1.8"/>`,
+        ringR: `
+          <circle cx="32" cy="36" r="13" fill="none" stroke="${stroke}" stroke-width="2.6"/>
+          <polygon points="32,16 38,22 32,28 26,22" fill="${fillSoft}" fill-opacity="${equipped ? '0.55' : '0.18'}" stroke="${stroke}" stroke-width="1.8"/>`,
+        gloves: `
+          <path d="M21 30V18a2.5 2.5 0 015 0v9m0-11a2.5 2.5 0 015 0v11m0-10a2.5 2.5 0 015 0v10m0-8a2.5 2.5 0 015 0v15c0 8-5 13-12 13h-4c-6 0-10-4-10-10v-8a2.5 2.5 0 015 0v3" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
+        belt: `
+          <rect x="10" y="24" width="44" height="16" rx="4" fill="${fillSoft}" fill-opacity="${equipped ? '0.18' : '0.10'}" stroke="${stroke}" stroke-width="2.1"/>
+          <rect x="25" y="21" width="14" height="22" rx="2.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.35' : '0.15'}" stroke="${stroke}" stroke-width="2.1"/>
+          <circle cx="32" cy="32" r="2.2" fill="${stroke}"/>`,
+        boots: `
+          <path d="M22 14h14v20l12 5c2 1 3 3 3 5v4H19V14h3z" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M22 24h14M19 42h32" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.65"/>`,
+        lifeFlask: `
+          <path d="M26 12h12v6l8 11c2 3 2 7 1 11-2 6-7 10-15 10s-13-4-15-10c-1-4-1-8 1-11l8-11v-6z" fill="#ef5350" fill-opacity="${equipped ? '0.35' : '0.12'}" stroke="${equipped ? '#ef5350' : '#94a3b8'}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M24 12h16M19 36c6-3 20-3 26 0" stroke="${equipped ? '#fca5a5' : '#64748b'}" stroke-width="1.6"/>`,
+        manaFlask: `
+          <path d="M26 12h12v6l8 11c2 3 2 7 1 11-2 6-7 10-15 10s-13-4-15-10c-1-4-1-8 1-11l8-11v-6z" fill="#4e9af1" fill-opacity="${equipped ? '0.35' : '0.12'}" stroke="${equipped ? '#4e9af1' : '#94a3b8'}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M24 12h16M19 36c6-3 20-3 26 0" stroke="${equipped ? '#93c5fd' : '#64748b'}" stroke-width="1.6"/>`,
+        charm: `
+          <polygon points="32,12 46,32 32,52 18,32" fill="${fillSoft}" fill-opacity="${equipped ? '0.32' : '0.12'}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="32" cy="32" r="4" fill="${fillSoft}" fill-opacity="${equipped ? '0.7' : '0.2'}"/>`,
+        jewel: `
+          <polygon points="32,8 52,22 45,52 19,52 12,22" fill="${fillSoft}" fill-opacity="${equipped ? '0.26' : '0.10'}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="32,17 42,26 38,44 26,44 22,26" fill="${fillSoft}" fill-opacity="${equipped ? '0.45' : '0.15'}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M32 8v9M52 22l-10 4M12 22l10 4M45 52l-7-8M19 52l7-8" stroke="${stroke}" stroke-width="1.2" stroke-opacity="0.7"/>`
+      };
+
+      const inner = paths[subtype] || paths.wand;
+      return `<svg viewBox="0 0 64 64" class="w-full h-full" style="opacity:${op};" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    }
+
+    function buildSlotTooltip(slot, eq, meta) {
+      if (!hasData(eq)) return `${slot.name} (Empty) — ${slot.lookFor}`;
+      const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
+      const parts = [`${meta.name}${meta.baseType ? ` (${meta.baseType})` : ''} [${theme.label}]`];
+      const stats = [];
+      if (eq.spellLevels) stats.push(`+${eq.spellLevels} Spell Lv`);
+      if (eq.moreSpellDmg) stats.push(`${eq.moreSpellDmg}% MORE Spell Dmg`);
+      if (eq.spellDmg) stats.push(`${eq.spellDmg}% Spell/Plant Dmg`);
+      if (eq.critDmg) stats.push(`+${eq.critDmg}% Crit Dmg`);
+      if (eq.castSpeed) stats.push(`${eq.castSpeed}% Cast Spd`);
+      if (eq.esPct) stats.push(`${eq.esPct}% Max ES`);
+      if (eq.spirit) stats.push(`+${eq.spirit} Spirit`);
+      if (eq.life) stats.push(`+${eq.life} Life`);
+      if (eq.es) stats.push(`${eq.es} ES`);
+      if (eq.armour) stats.push(`${eq.armour} Armour`);
+      if (eq.moveSpeed) stats.push(`${eq.moveSpeed}% Move Spd`);
+      if (eq.recovery) stats.push(`Recovers ${eq.recovery}`);
+      if (eq.instantPct) stats.push(`${eq.instantPct}% Instant`);
+      if (eq.charmDuration) stats.push(`${eq.charmDuration}s`);
+      if (eq.chargesPerSec) stats.push(`${eq.chargesPerSec} Chg/s`);
+      const res = [eq.fireRes && `F:${eq.fireRes}%`, eq.coldRes && `C:${eq.coldRes}%`, eq.lightRes && `L:${eq.lightRes}%`, eq.chaosRes && `Ch:${eq.chaosRes}%`].filter(Boolean);
+      if (res.length) stats.push(res.join(' '));
+      if (stats.length) parts.push(stats.join(' · '));
+      if (Array.isArray(eq.modLines) && eq.modLines.length && !stats.length) {
+        parts.push(eq.modLines.slice(0, 3).join(' · '));
+      }
+      return parts.join('\n');
+    }
+
+    function getKeyStatSummary(eq) {
+      if (!eq) return '';
+      if (eq.spellLevels) return `+${eq.spellLevels} Spell Lv`;
+      if (eq.spirit) return `+${eq.spirit} Spirit`;
+      if (eq.moveSpeed) return `+${eq.moveSpeed}% Move`;
+      if (eq.life) return `+${eq.life} Life`;
+      if (eq.es) return `${eq.es} ES`;
+      if (eq.recovery) return `${eq.recovery} Recov`;
+      return '';
     }
 
     // =========================================================================
@@ -1528,7 +1841,6 @@
         </div>
       `;
 
-      // Sync inputs without losing focus
       const setVal = (id, val) => {
         const el = document.getElementById(id);
         if (el && document.activeElement !== el) el.value = val > 0 ? val : '';
@@ -1552,11 +1864,63 @@
       const medSlots = new Set(['helmet', 'gloves', 'boots']);
 
       SLOTS.forEach(slot => {
+        // Charms container holds 3 individual interactive buttons
+        if (slot.size === 'charms') {
+          const box = document.createElement('div');
+          box.style.cssText = slot.gridStyle;
+          box.className = 'slot-tile border-t-2 border-t-[#34c77b] rounded-lg px-1.5 py-1 flex flex-col justify-between overflow-hidden';
+          box.innerHTML = `<span class="text-[10px] font-semibold text-slate-400 leading-none">Charms</span>`;
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-3 gap-1 mt-0.5 flex-1 min-h-0';
+
+          CHARM_SLOTS.forEach((cs, idx) => {
+            const cEq = state.equipped[cs.id];
+            const cHas = hasData(cEq);
+            const cMeta = getItemDisplayMeta(cs.id, cEq);
+            const cTheme = RARITY_THEMES[cMeta.rarity] || RARITY_THEMES.normal;
+            const cSel = state.selectedSlotId === cs.id;
+            const cFailsReq = equippedSlotFailsReq(cs.id, t);
+
+            const cBtn = document.createElement('button');
+            cBtn.type = 'button';
+            cBtn.title = buildSlotTooltip(cs, cEq, cMeta);
+            cBtn.className = `rounded px-1 flex items-center justify-center gap-1 min-w-0 cursor-pointer border transition-colors relative ${
+              cSel ? 'bg-[#1c2331] border-slate-300/75 ring-1 ring-slate-200/40' : 'bg-[#0d1015] border-[#242d3d] hover:border-[#364359]'
+            }`;
+            if (cHas) {
+              const tint = cMeta.iconTint || cTheme.icon;
+              cBtn.style.backgroundImage = `radial-gradient(circle at 50% 50%, ${cTheme.glow}, transparent 80%)`;
+              cBtn.innerHTML = `
+                <span class="w-3.5 h-3.5 shrink-0">${getSlotSvg('charm', true, tint)}</span>
+                <span class="text-[9.5px] font-semibold truncate" style="color:${cTheme.text}">${esc(cMeta.name.replace(/\s+Charm$/i, ''))}</span>
+                ${cFailsReq ? '<span title="Level requirement not met!" class="px-0.5 rounded bg-[#ef5350]/25 text-[#ef5350] border border-[#ef5350]/50 text-[8px] font-bold leading-none shrink-0">!</span>' : ''}
+              `;
+            } else {
+              cBtn.innerHTML = `
+                <span class="w-3.5 h-3.5 shrink-0">${getSlotSvg('charm', false, '#34c77b')}</span>
+                <span class="text-[10px] text-slate-500 font-medium">${idx + 1}</span>
+              `;
+            }
+            cBtn.addEventListener('click', () => {
+              state.selectedSlotId = cs.id;
+              clearSlotPasteInputs();
+              saveState();
+              renderPaperDoll();
+              renderInspector();
+            });
+            row.appendChild(cBtn);
+          });
+
+          box.appendChild(row);
+          grid.appendChild(box);
+          return;
+        }
+
         const selected = slot.id === state.selectedSlotId;
         const eq = state.equipped[slot.id];
         const eqHas = hasData(eq);
         const disabledOffhand = slot.id === 'focus' && t.is2H;
-        const failsReq = !slot.isUtilityOnly && !disabledOffhand && equippedSlotFailsReq(slot.id, t);
+        const failsReq = !disabledOffhand && equippedSlotFailsReq(slot.id, t);
 
         const meta = getItemDisplayMeta(slot.id, eq);
         const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
@@ -1568,26 +1932,17 @@
 
         const btn = document.createElement('button');
         btn.type = 'button';
+        const glowColor = slot.id === 'lifeFlask' ? 'rgba(239, 83, 80, 0.24)'
+          : slot.id === 'manaFlask' ? 'rgba(78, 154, 241, 0.24)'
+          : theme.glow;
         const glowBg = eqHas && !disabledOffhand
-          ? `background-image: radial-gradient(circle at 50% 45%, ${theme.glow}, transparent 72%);`
+          ? `background-image: radial-gradient(circle at 50% 45%, ${glowColor}, transparent 72%);`
           : '';
         btn.style.cssText = `${slot.gridStyle} ${glowBg}`;
         btn.title = buildSlotTooltip(slot, eq, meta);
         btn.className = `slot-tile ${accent} ${selRing} rounded-lg px-1.5 py-1 text-left flex flex-col justify-between overflow-hidden cursor-pointer relative ${disabledOffhand ? 'opacity-50' : ''}`;
 
-        if (slot.size === 'charms') {
-          btn.innerHTML = `
-            <span class="text-[10px] font-semibold text-slate-400 leading-none">Charms</span>
-            <div class="grid grid-cols-3 gap-1 mt-0.5 flex-1">
-              ${[1, 2, 3].map(n => `
-                <div class="rounded bg-[#0d1015] border border-[#242d3d] flex items-center justify-center gap-1 px-1">
-                  <span class="w-3.5 h-3.5 shrink-0">${getSlotSvg('charm', false, '#34c77b')}</span>
-                  <span class="text-[10px] text-slate-500 font-medium">${n}</span>
-                </div>
-              `).join('')}
-            </div>
-          `;
-        } else if (tallSlots.has(slot.id)) {
+        if (tallSlots.has(slot.id)) {
           const subLine = meta.baseType || getKeyStatSummary(eq);
           btn.innerHTML = `
             <div class="flex items-start justify-between gap-0.5 shrink-0">
@@ -1633,11 +1988,11 @@
               <span class="text-[9.5px] font-semibold text-slate-400 leading-none truncate">${slot.name}</span>
               ${failsReq ? '<span title="Requirements not met!" class="px-1 rounded bg-[#ef5350]/25 text-[#ef5350] border border-[#ef5350]/50 text-[8.5px] font-bold leading-tight shrink-0">!</span>' : ''}
             </div>
-            <div class="flex items-center ${isFlask ? 'flex-col justify-center flex-1' : 'gap-1.5 min-w-0 mt-auto'}">
-              <div class="${isFlask ? 'w-8 h-8' : 'w-5 h-5 shrink-0'}">${getSlotSvg(meta.subtype, eqHas, theme.icon)}</div>
+            <div class="flex items-center ${isFlask ? 'flex-col justify-between flex-1 min-h-0 pt-0.5' : 'gap-1.5 min-w-0 mt-auto'}">
+              <div class="${isFlask ? 'w-8 h-8 my-auto' : 'w-5 h-5 shrink-0'}">${getSlotSvg(meta.subtype, eqHas, theme.icon)}</div>
               ${eqHas
-                ? `<span class="text-[10px] font-semibold leading-tight truncate min-w-0" style="color:${theme.text}">${esc(meta.name)}</span>`
-                : (isFlask ? '' : `<span class="text-[10px] text-slate-600 leading-none">—</span>`)
+                ? `<span class="text-[9.5px] font-semibold leading-tight truncate ${isFlask ? 'w-full text-center' : 'min-w-0'}" style="color:${theme.text}">${esc(meta.name)}</span>`
+                : `<span class="text-[10px] text-slate-600 leading-none">—</span>`
               }
             </div>
           `;
@@ -1645,16 +2000,75 @@
 
         btn.addEventListener('click', () => {
           state.selectedSlotId = slot.id;
+          clearSlotPasteInputs();
           saveState();
           renderPaperDoll();
           renderInspector();
         });
         grid.appendChild(btn);
       });
+
+      // Render Passive Tree Jewel Sockets strip directly beneath the 8x7 grid
+      const jewelBar = document.getElementById('jewel-sockets-bar');
+      if (jewelBar) {
+        jewelBar.innerHTML = '';
+        JEWEL_SLOTS.forEach((js, idx) => {
+          const jEq = state.equipped[js.id];
+          const jHas = hasData(jEq);
+          const jMeta = getItemDisplayMeta(js.id, jEq);
+          const jTheme = RARITY_THEMES[jMeta.rarity] || RARITY_THEMES.normal;
+          const jSel = state.selectedSlotId === js.id;
+          const jTint = jMeta.iconTint || jTheme.icon;
+
+          const jBtn = document.createElement('button');
+          jBtn.type = 'button';
+          jBtn.title = buildSlotTooltip(js, jEq, jMeta);
+          jBtn.className = `slot-tile rounded-lg px-2 py-1.5 flex items-center gap-2 text-left min-w-0 cursor-pointer border-t-2 border-t-[#d4a853]/70 ${
+            jSel ? 'ring-1 ring-slate-200/75 bg-[#1c2331] border-slate-400/50' : ''
+          }`;
+          if (jHas) {
+            jBtn.style.backgroundImage = `radial-gradient(circle at 20% 50%, ${jTheme.glow}, transparent 75%)`;
+          }
+          jBtn.innerHTML = `
+            <div class="w-6 h-6 shrink-0">${getSlotSvg('jewel', jHas, jTint)}</div>
+            <div class="flex flex-col min-w-0 flex-1">
+              <span class="text-[9.5px] font-semibold text-slate-400 leading-none">Socket ${idx + 1}</span>
+              ${jHas
+                ? `<span class="text-[10.5px] font-semibold truncate leading-tight mt-0.5" style="color:${jTheme.text}">${esc(jMeta.name)}</span>`
+                : `<span class="text-[10px] text-slate-600 leading-tight mt-0.5">Empty</span>`
+              }
+            </div>
+          `;
+          jBtn.addEventListener('click', () => {
+            state.selectedSlotId = js.id;
+            clearSlotPasteInputs();
+            saveState();
+            renderPaperDoll();
+            renderInspector();
+          });
+          jewelBar.appendChild(jBtn);
+        });
+      }
+    }
+
+    function updateEquippedSummaryHeader(slotId) {
+      const eq = state.equipped[slotId];
+      const eqSummary = document.getElementById('acc-equipped-summary');
+      const eqNameInput = document.getElementById('equipped-name-input');
+      if (eqNameInput && document.activeElement !== eqNameInput) {
+        eqNameInput.value = eq?.name || '';
+      }
+      if (hasData(eq)) {
+        const meta = getItemDisplayMeta(slotId, eq);
+        const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
+        eqSummary.innerHTML = `<span class="text-slate-400">Equipped:</span> <span class="font-semibold" style="color:${theme.text}">${esc(meta.name)}</span>`;
+      } else {
+        eqSummary.innerHTML = `<span class="text-slate-400">Equipped: Empty — click to add</span>`;
+      }
     }
 
     function renderInspector() {
-      const slot = SLOTS.find(s => s.id === state.selectedSlotId);
+      const slot = getSlotDef(state.selectedSlotId);
       document.getElementById('slot-title').textContent = slot.name;
       document.getElementById('slot-look-for').textContent = slot.lookFor;
 
@@ -1666,35 +2080,23 @@
         : 'text-[#34c77b] border-[#34c77b]/40 bg-[#34c77b]/10'
       }`;
 
-      const utilView = document.getElementById('utility-slot-view');
-      const gearView = document.getElementById('gear-slot-view');
-      if (slot.isUtilityOnly) {
-        utilView.classList.remove('hidden'); utilView.classList.add('flex');
-        gearView.classList.add('hidden');
-        document.getElementById('utility-slot-tips').innerHTML = slot.tips.map(t =>
-          `<div class="rounded-lg bg-[#0d1015] border border-[#242d3d] p-2.5 leading-relaxed">${esc(t)}</div>`
-        ).join('');
-        return;
-      }
-
-      utilView.classList.add('hidden'); utilView.classList.remove('flex');
-      gearView.classList.remove('hidden');
+      updateEquippedSummaryHeader(slot.id);
 
       const eq = state.equipped[slot.id];
-      const eqSummary = document.getElementById('acc-equipped-summary');
-      const eqNameInput = document.getElementById('equipped-name-input');
-      if (eqNameInput && document.activeElement !== eqNameInput) {
-        eqNameInput.value = eq?.name || '';
-      }
-      if (hasData(eq)) {
-        const meta = getItemDisplayMeta(slot.id, eq);
-        const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
-        eqSummary.innerHTML = `<span class="text-slate-400">Equipped:</span> <span class="font-semibold" style="color:${theme.text}">${esc(meta.name)}</span>`;
-      } else {
-        eqSummary.innerHTML = `<span class="text-slate-400">Equipped: Empty — click to add</span>`;
+      const eqModBox = document.getElementById('equipped-mod-lines');
+      if (eqModBox) {
+        if (eq && Array.isArray(eq.modLines) && eq.modLines.length) {
+          eqModBox.classList.remove('hidden');
+          eqModBox.classList.add('flex');
+          eqModBox.innerHTML = eq.modLines.map(l => `<div class="leading-snug">${esc(l)}</div>`).join('');
+        } else {
+          eqModBox.classList.add('hidden');
+          eqModBox.classList.remove('flex');
+          eqModBox.innerHTML = '';
+        }
       }
 
-      document.getElementById('slot-tips-list').innerHTML = slot.tips.map(t => `<li>${esc(t)}</li>`).join('');
+      document.getElementById('slot-tips-list').innerHTML = (slot.tips || []).map(t => `<li>${esc(t)}</li>`).join('');
       renderManualFields(slot);
       renderVerdict(slot.id);
     }
@@ -1713,7 +2115,7 @@
       const box = document.getElementById('manual-fields-container');
       box.innerHTML = '';
 
-      slot.fields.forEach(f => {
+      (slot.fields || []).forEach(f => {
         if (f.type === 'checkbox') {
           const lbl = document.createElement('label');
           lbl.className = 'flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-0.5 select-none';
@@ -1741,7 +2143,14 @@
           inp.value = item[f.key] || '';
           inp.placeholder = f.label;
           inp.className = 'w-full rounded-md bg-[#141922] border border-[#242d3d] px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-[#4e9af1] focus:outline-none mb-1';
-          inp.addEventListener('input', () => { item[f.key] = inp.value; saveState(); renderPaperDoll(); });
+          inp.addEventListener('input', () => {
+            item[f.key] = inp.value;
+            saveState();
+            renderPaperDoll();
+            if (bucket === 'equipped' && f.key === 'name') {
+              updateEquippedSummaryHeader(slot.id);
+            }
+          });
           box.appendChild(inp);
         } else {
           const row = document.createElement('div');
@@ -1749,6 +2158,7 @@
           row.innerHTML = `<span class="text-xs text-slate-400">${f.label}</span>`;
           const inp = document.createElement('input');
           inp.type = 'number';
+          inp.step = (f.key === 'chargesPerSec' || f.key === 'charmDuration') ? '0.1' : '1';
           inp.value = item[f.key] ?? '';
           inp.placeholder = '0';
           inp.className = 'w-20 rounded-md bg-[#141922] border border-[#242d3d] px-2 py-1 text-right text-xs text-slate-200 placeholder-slate-600 focus:border-[#4e9af1] focus:outline-none';
@@ -1805,6 +2215,10 @@
         reqHtml += `</div>`;
       }
 
+      const modLinesHtml = res.modLines && res.modLines.length
+        ? `<div class="rounded-md bg-[#141922] border border-[#242d3d] px-2 py-1.5 flex flex-col gap-0.5 text-[10.5px] text-slate-300">${res.modLines.map(l => `<div>${esc(l)}</div>`).join('')}</div>`
+        : '';
+
       card.innerHTML = `
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="px-2.5 py-1 rounded-md border text-[11px] font-bold tracking-wide ${vStyle}">${res.verdict}</span>
@@ -1827,6 +2241,8 @@
             }">${esc(d.label)}</span>`).join('')}
           </div>
         ` : '<div class="text-xs text-slate-400">No stat differences detected.</div>'}
+
+        ${modLinesHtml}
 
         ${res.alerts.length ? `
           <div class="flex flex-col gap-1">
@@ -1863,13 +2279,13 @@
     }
 
     // =========================================================================
-    // 7. SLIDE-OVER DRAWERS
+    // 8. SLIDE-OVER DRAWERS
     // =========================================================================
     function openDrawer(name) {
       activeDrawer = name;
       document.getElementById('drawer-backdrop').classList.remove('hidden');
       requestAnimationFrame(() => document.getElementById('drawer-panel').classList.add('open'));
-      renderDrawer();
+      renderDrawer(false);
     }
 
     function closeDrawer() {
@@ -1878,17 +2294,18 @@
       setTimeout(() => { if (!activeDrawer) document.getElementById('drawer-backdrop').classList.add('hidden'); }, 180);
     }
 
-    function makeAccordion(title, bodyHtml, startOpen = false) {
+    function makeAccordion(accKey, title, bodyHtml, defaultOpen = false) {
+      const isOpen = drawerAccOpen[accKey] !== undefined ? drawerAccOpen[accKey] : defaultOpen;
       const wrap = document.createElement('div');
       wrap.className = 'rounded-xl bg-[#141922] border border-[#242d3d] overflow-hidden';
       wrap.innerHTML = `
         <button type="button" class="acc-head w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#1a212e] transition-colors cursor-pointer">
           <span class="text-xs font-semibold text-slate-200">${title}</span>
-          <svg class="acc-chev w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${startOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="acc-chev w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </button>
-        <div class="acc-body ${startOpen ? 'flex' : 'hidden'} border-t border-[#242d3d] p-3 flex-col gap-2 text-xs text-slate-300">
+        <div class="acc-body ${isOpen ? 'flex' : 'hidden'} border-t border-[#242d3d] p-3 flex-col gap-2 text-xs text-slate-300">
           ${bodyHtml}
         </div>
       `;
@@ -1896,17 +2313,72 @@
       const body = wrap.querySelector('.acc-body');
       const chev = wrap.querySelector('.acc-chev');
       head.addEventListener('click', () => {
-        const open = !body.classList.contains('hidden');
-        body.classList.toggle('hidden', open);
-        body.classList.toggle('flex', !open);
-        chev.classList.toggle('rotate-180', !open);
+        const nextOpen = body.classList.contains('hidden');
+        drawerAccOpen[accKey] = nextOpen;
+        body.classList.toggle('hidden', !nextOpen);
+        body.classList.toggle('flex', nextOpen);
+        chev.classList.toggle('rotate-180', nextOpen);
       });
       return wrap;
     }
 
-    function renderDrawer() {
+    // Live-updates Skill Point Calculator & Progression Double-Check without losing input focus
+    function refreshSkillPointAuditUI(calcCard) {
+      if (!calcCard) return;
+      const bm = PROGRESSION_BENCHMARKS[state.act] || PROGRESSION_BENCHMARKS['4'];
+      const t = computeTotals();
+      const lv = Number(state.charLevel) || 0;
+      const lvPts = lv > 0 ? Math.max(0, lv - 1) : 0;
+      const expectedTotal = lv > 0 ? lvPts + bm.expectedQuestPts : 0;
+      const actualInGame = state.inGameSkillPoints !== '' && state.inGameSkillPoints !== undefined ? Number(state.inGameSkillPoints) : null;
+
+      const expBox = calcCard.querySelector('#sp-expected-display');
+      if (expBox) {
+        expBox.innerHTML = `${lv > 0 ? expectedTotal : '--'} <span class="text-[10px] font-normal text-slate-500">(${lvPts}+${bm.expectedQuestPts})</span>`;
+      }
+
+      let auditHtml = '';
+      if (lv === 0) {
+        auditHtml = `<div class="text-[11px] text-slate-400 bg-[#0d1015] border border-[#242d3d] rounded-md px-2.5 py-1.5">Enter your <strong>Character Level</strong> above to calculate your exact expected passive skill points.</div>`;
+      } else if (actualInGame !== null && !isNaN(actualInGame) && actualInGame > 0) {
+        const delta = actualInGame - expectedTotal;
+        if (delta < 0) {
+          auditHtml = `<div class="text-[11px] text-[#ef5350] bg-[#ef5350]/10 border border-[#ef5350]/40 rounded-md px-2.5 py-1.5 leading-snug"><strong>Short by ${Math.abs(delta)} point${Math.abs(delta) === 1 ? '' : 's'}!</strong> Expected <strong>${expectedTotal}</strong> for Lv ${lv} (${bm.label}). Check the Act 1–6 Skill Point Quests list below (or the ring around your class art on the Passive screen in 1.0) and make sure you right-clicked every Book of Specialisation.</div>`;
+        } else if (delta === 0) {
+          auditHtml = `<div class="text-[11px] text-[#34c77b] bg-[#34c77b]/10 border border-[#34c77b]/35 rounded-md px-2.5 py-1.5"><strong>On track!</strong> Your ${actualInGame} points match Lv ${lv} (${lvPts} lv + ${bm.expectedQuestPts} quest pts) for ${bm.label}.</div>`;
+        } else {
+          auditHtml = `<div class="text-[11px] text-[#34c77b] bg-[#34c77b]/10 border border-[#34c77b]/35 rounded-md px-2.5 py-1.5"><strong>Ahead by +${delta} pts!</strong> (${actualInGame} vs ${expectedTotal} baseline for ${bm.label} — you likely claimed later quest books or Olroth's Boon).</div>`;
+        }
+      } else {
+        auditHtml = `<div class="text-[11px] text-[#4e9af1] bg-[#4e9af1]/10 border border-[#4e9af1]/35 rounded-md px-2.5 py-1.5 leading-snug">At <strong>Lv ${lv}</strong> (${bm.label}), you should have <strong>${expectedTotal} total passive points</strong> (${lvPts} from levels + ${bm.expectedQuestPts} from Acts 1–${state.act === 'maps' ? '6' : state.act} quests). Enter your in-game count to double-check.</div>`;
+      }
+      const auditSlot = calcCard.querySelector('#sp-audit-banner');
+      if (auditSlot) auditSlot.innerHTML = auditHtml;
+
+      const ascChecked = PASSIVE_CHECKLISTS.ascendancy.filter(a => !!state.checks[a.id]).length;
+      const minRes = Math.min(t.fireRes, t.coldRes, t.lightRes);
+      const pillBadge = (ok, warn, text) => {
+        const cls = ok ? 'text-[#34c77b] border-[#34c77b]/35 bg-[#34c77b]/10'
+          : warn ? 'text-[#fbbf24] border-[#fbbf24]/35 bg-[#fbbf24]/10'
+          : 'text-[#ef5350] border-[#ef5350]/35 bg-[#ef5350]/10';
+        return `<span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${cls}">${text}</span>`;
+      };
+      const progBadges = calcCard.querySelector('#sp-prog-badges');
+      if (progBadges) {
+        progBadges.innerHTML = `
+          ${pillBadge(lv >= bm.minLv, lv > 0 && lv >= bm.minLv - 3, `Lv ${lv || '--'} (Target ${bm.minLv}–${bm.maxLv})`)}
+          ${pillBadge(ascChecked >= bm.ascTarget, ascChecked > 0, `Ascendancy ${ascChecked * 2}/8 (Target ${bm.ascTarget * 2}/8)`)}
+          ${pillBadge(minRes >= 75, minRes >= 50, `Min Ele Res ${minRes}% / 75%`)}
+          ${pillBadge(t.spirit >= bm.spiritTarget, t.spirit >= Math.min(bm.spiritTarget, 60), `Spirit ${t.spirit}/${bm.spiritTarget}`)}
+          ${bm.intTarget > 0 ? pillBadge(t.intTotal >= bm.intTarget, t.intTotal >= 85, `Int ${t.intTotal}/${bm.intTarget}`) : ''}
+        `;
+      }
+    }
+
+    function renderDrawer(preserveScroll = true) {
       const titleEl = document.getElementById('drawer-title');
       const content = document.getElementById('drawer-content');
+      const prevScroll = preserveScroll ? content.scrollTop : 0;
       content.innerHTML = '';
 
       if (activeDrawer === 'spells') {
@@ -1920,7 +2392,7 @@
           b.type = 'button';
           b.textContent = v.label;
           b.className = `px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${k === state.spellStage ? 'bg-[#d4a853]/20 text-[#d4a853]' : 'text-slate-400 hover:text-slate-200'}`;
-          b.addEventListener('click', () => { state.spellStage = k; saveState(); renderDrawer(); });
+          b.addEventListener('click', () => { state.spellStage = k; saveState(); renderDrawer(false); });
           pills.appendChild(b);
         });
         content.appendChild(pills);
@@ -1940,34 +2412,203 @@
         `;
         content.appendChild(rotCard);
 
-        stage.skills.forEach(sk => {
+        stage.skills.forEach((sk, idx) => {
           const body = `
             <div class="flex flex-wrap gap-1.5">
               ${sk.supports.map(s => `<span class="px-2 py-0.5 rounded bg-[#0d1015] border border-[#242d3d] text-[11px] text-slate-200">${esc(s)}</span>`).join('')}
             </div>
             <p class="text-[11px] text-slate-400 leading-relaxed pt-1">${esc(sk.note)}</p>
           `;
-          content.appendChild(makeAccordion(`${esc(sk.name)} <span class="text-[10px] text-slate-500 ml-1">${esc(sk.tag)}</span>`, body, false));
+          content.appendChild(makeAccordion(`spell_${state.spellStage}_${idx}`, `${esc(sk.name)} <span class="text-[10px] text-slate-500 ml-1">${esc(sk.tag)}</span>`, body, false));
         });
       }
 
       else if (activeDrawer === 'passives') {
-        titleEl.textContent = 'Passive Tree & Ascendancy';
-        const buildChecklist = (items) => items.map(it => {
-          const chk = !!state.checks[it.id];
-          return `
-            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-[#0d1015] border border-[#242d3d] cursor-pointer select-none">
-              <input type="checkbox" data-chk="${it.id}" ${chk ? 'checked' : ''} class="drawer-chk accent-[#34c77b] w-3.5 h-3.5 mt-0.5 shrink-0 cursor-pointer" />
-              <div class="flex flex-col gap-0.5">
-                <span class="font-semibold ${chk ? 'line-through text-slate-500' : 'text-slate-200'}">${esc(it.title)}</span>
-                <span class="text-[11px] text-slate-400 leading-snug">${esc(it.desc)}</span>
-              </div>
+        titleEl.textContent = 'Key Passives & Skill Points';
+
+        // --- A. Skill Point Calculator & Progression Double-Check ---
+        const bm = PROGRESSION_BENCHMARKS[state.act] || PROGRESSION_BENCHMARKS['4'];
+        const lv = Number(state.charLevel) || 0;
+        const checkedQuestPts = SKILL_POINT_QUESTS.reduce((sum, q) => sum + (state.checks[q.id] ? q.pts : 0), 0);
+
+        const calcCard = document.createElement('div');
+        calcCard.className = 'rounded-xl bg-[#141922] border border-[#242d3d] p-3 flex flex-col gap-2.5';
+        calcCard.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#4e9af1]">Skill Point Calculator &amp; Double-Check</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#0d1015] border border-[#242d3d] text-[#d4a853] font-semibold">${bm.label}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex flex-col gap-0.5">
+              <span class="text-[10px] text-slate-400">Your Level</span>
+              <input id="drawer-char-lv" type="number" min="1" max="100" value="${lv > 0 ? lv : ''}" placeholder="e.g. 52" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#d4a853] focus:outline-none" />
             </label>
+            <div class="flex flex-col gap-0.5">
+              <span class="text-[10px] text-slate-400">Expected Total</span>
+              <div id="sp-expected-display" class="rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs font-bold text-[#d4a853]"></div>
+            </div>
+            <label class="flex flex-col gap-0.5">
+              <span class="text-[10px] text-slate-400">In-Game Total (P)</span>
+              <input id="drawer-ingame-pts" type="number" min="0" max="130" value="${state.inGameSkillPoints !== '' && state.inGameSkillPoints !== undefined ? esc(state.inGameSkillPoints) : ''}" placeholder="Spent+Unspent" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#4e9af1] focus:outline-none" />
+            </label>
+          </div>
+          <div id="sp-audit-banner"></div>
+          <div class="flex flex-col gap-1.5 pt-1.5 border-t border-[#242d3d]">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Where You Should Be (${bm.label})</span>
+            <div id="sp-prog-badges" class="flex flex-wrap gap-1.5"></div>
+            <p class="text-[11px] text-slate-400 leading-snug">${esc(bm.focusNote)}</p>
+          </div>
+        `;
+        content.appendChild(calcCard);
+        refreshSkillPointAuditUI(calcCard);
+
+        calcCard.querySelector('#drawer-char-lv').addEventListener('input', (e) => {
+          state.charLevel = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+          saveState();
+          renderVitals();
+          renderPaperDoll();
+          renderVerdict(state.selectedSlotId);
+          refreshSkillPointAuditUI(calcCard);
+        });
+        calcCard.querySelector('#drawer-ingame-pts').addEventListener('input', (e) => {
+          const raw = e.target.value.trim();
+          state.inGameSkillPoints = raw === '' ? '' : Math.max(0, Number(raw) || 0);
+          saveState();
+          refreshSkillPointAuditUI(calcCard);
+        });
+
+        // --- B. Next Key Passive to Aim For Banner ---
+        const allOrdered = [
+          ...PASSIVE_CHECKLISTS.keyNodes,
+          ...(state.customPassives || [])
+        ];
+        const nextNode = allOrdered.find(n => !state.checks[n.id]);
+
+        const nextBanner = document.createElement('div');
+        nextBanner.className = 'rounded-xl bg-[#d4a853]/10 border border-[#d4a853]/40 p-3 flex flex-col gap-1.5';
+        if (nextNode) {
+          const searchTerm = nextNode.search || nextNode.title;
+          nextBanner.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#d4a853]">Next Key Passive to Aim For</span>
+              ${nextNode.stage ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#0d1015] border border-[#d4a853]/30 text-[#d4a853]">${esc(nextNode.stage)}</span>` : ''}
+            </div>
+            <div class="text-sm font-bold text-slate-100">${esc(nextNode.title)}</div>
+            <p class="text-[11px] text-slate-300 leading-snug">${esc(nextNode.desc || '')}</p>
+            <button type="button" data-copy-node="${esc(searchTerm)}" class="copy-node-btn self-start mt-0.5 px-2.5 py-1 rounded-md bg-[#d4a853]/20 hover:bg-[#d4a853]/30 border border-[#d4a853]/45 text-[11px] font-semibold text-[#d4a853] cursor-pointer">
+              Copy Name for Search (P)
+            </button>
+          `;
+        } else {
+          nextBanner.innerHTML = `
+            <div class="text-xs font-bold text-[#34c77b]">All Key Passives Allocated!</div>
+            <p class="text-[11px] text-slate-300">Add custom endgame or Unseen Path target nodes below as you push into Maps.</p>
+          `;
+        }
+        content.appendChild(nextBanner);
+
+        // Helper for rendering passive node lists with search-copy buttons
+        const buildPassiveList = (items, allowDelete = false) => items.map(it => {
+          const chk = !!state.checks[it.id];
+          const searchTerm = it.search || it.title;
+          return `
+            <div class="flex items-start gap-2 p-2 rounded-lg bg-[#0d1015] border border-[#242d3d]">
+              <input type="checkbox" data-chk="${it.id}" ${chk ? 'checked' : ''} class="drawer-chk accent-[#34c77b] w-3.5 h-3.5 mt-0.5 shrink-0 cursor-pointer" />
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="font-semibold ${chk ? 'line-through text-slate-500' : 'text-slate-200'}">${esc(it.title)}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${it.stage ? `<span class="text-[9.5px] text-slate-500">${esc(it.stage)}</span>` : ''}
+                    <button type="button" data-copy-node="${esc(searchTerm)}" title="Copy name for in-game Passive Tree search (P)" class="copy-node-btn px-1.5 py-0.5 rounded bg-[#141922] hover:bg-[#1c2331] border border-[#242d3d] text-[9.5px] text-slate-300 cursor-pointer">Copy</button>
+                    ${allowDelete ? `<button type="button" data-del-custom="${it.id}" title="Remove custom node" class="del-custom-btn px-1.5 py-0.5 rounded bg-[#141922] hover:bg-[#ef5350]/20 border border-[#242d3d] text-[9.5px] text-slate-400 hover:text-[#ef5350] cursor-pointer">&times;</button>` : ''}
+                  </div>
+                </div>
+                ${it.desc ? `<span class="text-[11px] text-slate-400 leading-snug">${esc(it.desc)}</span>` : ''}
+              </div>
+            </div>
           `;
         }).join('');
 
-        content.appendChild(makeAccordion('1. Oracle Ascendancy Order', buildChecklist(PASSIVE_CHECKLISTS.ascendancy), true));
-        content.appendChild(makeAccordion('2. 4-Stage Passive Tree Roadmap', buildChecklist(PASSIVE_CHECKLISTS.philosophy), true));
+        content.appendChild(makeAccordion('passives_key', '1. Key Passive Tree Targets &amp; Jewel Sockets', buildPassiveList(PASSIVE_CHECKLISTS.keyNodes), true));
+        content.appendChild(makeAccordion('passives_asc', '2. Oracle Ascendancy Order', buildPassiveList(PASSIVE_CHECKLISTS.ascendancy), false));
+
+        // Collapsible Act 1–6 Skill Point Quests Audit (24 + 1 Expedition)
+        const spQuestHtml = `
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <span class="text-[11px] text-slate-400">Checked: <strong class="text-slate-200">${checkedQuestPts}</strong> / 25 max quest pts</span>
+            <button id="btn-check-acts1to4" type="button" class="px-2 py-0.5 rounded bg-[#1c2331] hover:bg-[#263042] border border-[#2f3b52] text-[10px] font-medium text-[#4e9af1] cursor-pointer">
+              Mark Acts 1–4 Done (+16)
+            </button>
+          </div>
+          ${SKILL_POINT_QUESTS.map(q => {
+            const chk = !!state.checks[q.id];
+            return `
+              <label class="flex items-center gap-2 p-1.5 rounded-md bg-[#0d1015] border border-[#242d3d] cursor-pointer select-none">
+                <input type="checkbox" data-chk="${q.id}" ${chk ? 'checked' : ''} class="drawer-chk accent-[#34c77b] w-3.5 h-3.5 shrink-0 cursor-pointer" />
+                <span class="text-[11px] ${chk ? 'line-through text-slate-500' : 'text-slate-200'}">${esc(q.title)}</span>
+              </label>
+            `;
+          }).join('')}
+        `;
+        const spAcc = makeAccordion('passives_spquests', `3. Act 1–6 Skill Point Quests (${checkedQuestPts}/24+1)`, spQuestHtml, false);
+        spAcc.querySelector('#btn-check-acts1to4').addEventListener('click', () => {
+          SKILL_POINT_QUESTS.filter(q => ['1', '2', '3', '4'].includes(q.act)).forEach(q => { state.checks[q.id] = true; });
+          saveState();
+          renderDrawer(true);
+          showToast('Marked Acts 1–4 skill point quests (+16 pts)!');
+        });
+        content.appendChild(spAcc);
+
+        if ((state.customPassives || []).length) {
+          content.appendChild(makeAccordion('passives_custom', '4. Your Custom Target Nodes', buildPassiveList(state.customPassives, true), true));
+        }
+
+        // Add Custom Key Passive Form
+        const addBox = document.createElement('div');
+        addBox.className = 'rounded-xl bg-[#141922] border border-[#242d3d] p-3 flex flex-col gap-2';
+        addBox.innerHTML = `
+          <span class="text-xs font-semibold text-slate-200">Add a Custom Key Passive</span>
+          <input id="inp-custom-node-name" type="text" placeholder="Node name (e.g. Pure Energy)" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-[#d4a853] focus:outline-none" />
+          <input id="inp-custom-node-desc" type="text" placeholder="Short note (optional)" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-[#4e9af1] focus:outline-none" />
+          <button id="btn-add-custom-node" type="button" class="self-start px-3 py-1 rounded-md bg-[#4e9af1]/20 hover:bg-[#4e9af1]/30 border border-[#4e9af1]/40 text-xs font-semibold text-[#4e9af1] cursor-pointer">
+            + Add Target Node
+          </button>
+        `;
+        addBox.querySelector('#btn-add-custom-node').addEventListener('click', () => {
+          const nameVal = addBox.querySelector('#inp-custom-node-name').value.trim();
+          const descVal = addBox.querySelector('#inp-custom-node-desc').value.trim();
+          if (!nameVal) { showToast('Enter a passive node name first.'); return; }
+          if (!Array.isArray(state.customPassives)) state.customPassives = [];
+          state.customPassives.push({
+            id: 'cp_' + Date.now(),
+            title: nameVal,
+            search: nameVal,
+            desc: descVal || 'Custom target node',
+            stage: 'Custom'
+          });
+          drawerAccOpen.passives_custom = true;
+          saveState();
+          renderDrawer(true);
+          showToast(`Added "${nameVal}"!`);
+        });
+        content.appendChild(addBox);
+
+        // Wire copy & delete buttons inside Passives drawer
+        content.querySelectorAll('.copy-node-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            copyText(btn.dataset.copyNode);
+            showToast(`Copied "${btn.dataset.copyNode}" — press P in PoE 2 & Ctrl+V!`);
+          });
+        });
+        content.querySelectorAll('.del-custom-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.delCustom;
+            state.customPassives = (state.customPassives || []).filter(n => n.id !== id);
+            delete state.checks[id];
+            saveState();
+            renderDrawer(true);
+          });
+        });
       }
 
       else if (activeDrawer === 'actguide') {
@@ -1995,9 +2636,9 @@
           </ul>
         `;
 
-        content.appendChild(makeAccordion('Act 5 Missables & Permanent Rewards', buildChecklist(GUIDE_CHECKLISTS.act5) + a5Note, true));
-        content.appendChild(makeAccordion('Act 6 Boss Prep & Rewards', buildChecklist(GUIDE_CHECKLISTS.act6) + a6Note, false));
-        content.appendChild(makeAccordion('Act 4 Lv 52–53 Solo Farming', a4Ref, false));
+        content.appendChild(makeAccordion('guide_act5', 'Act 5 Missables &amp; Permanent Rewards', buildChecklist(GUIDE_CHECKLISTS.act5) + a5Note, true));
+        content.appendChild(makeAccordion('guide_act6', 'Act 6 Boss Prep &amp; Rewards', buildChecklist(GUIDE_CHECKLISTS.act6) + a6Note, false));
+        content.appendChild(makeAccordion('guide_act4', 'Act 4 Lv 52–53 Solo Farming', a4Ref, false));
       }
 
       else if (activeDrawer === 'tools') {
@@ -2008,7 +2649,7 @@
           <label class="flex items-center justify-between gap-2 rounded-xl bg-[#141922] border border-[#242d3d] px-3 py-2.5 cursor-pointer select-none">
             <div class="flex flex-col">
               <span class="text-xs font-semibold text-slate-200">Google Sites Top Bar Offset (60px)</span>
-              <span class="text-[11px] text-slate-400">Uncheck once you remove Google Sites' white header</span>
+              <span class="text-[11px] text-slate-400">Keep OFF for GitHub Pages / local file</span>
             </div>
             <input id="tool-sites-offset" type="checkbox" ${state.sitesOffset ? 'checked' : ''} class="accent-[#d4a853] w-4 h-4 cursor-pointer" />
           </label>
@@ -2087,13 +2728,10 @@
           try {
             const parsed = JSON.parse(jsonBox.value);
             if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
-            state = {
-              ...createEmptyState(),
-              ...parsed,
-              bonuses: { ...createEmptyState().bonuses, ...(parsed.bonuses || {}) }
-            };
+            state = sanitizeState(parsed);
             saveState();
             renderAllMain();
+            jsonBox.value = JSON.stringify(state);
             showToast('Save restored!');
           } catch (e) {
             showToast('Invalid save code.');
@@ -2123,14 +2761,23 @@
         chk.addEventListener('change', () => {
           state.checks[chk.dataset.chk] = chk.checked;
           saveState();
-          renderDrawer();
+          renderDrawer(true);
         });
       });
+
+      if (preserveScroll) content.scrollTop = prevScroll;
     }
 
     // =========================================================================
-    // 8. HELPERS & EVENT LISTENERS
+    // 9. HELPERS & EVENT LISTENERS
     // =========================================================================
+    function clearSlotPasteInputs() {
+      const f = document.getElementById('found-paste-input');
+      const e = document.getElementById('equipped-paste-input');
+      if (f) f.value = '';
+      if (e) e.value = '';
+    }
+
     function copyText(str) {
       const helper = document.getElementById('clipboard-helper');
       helper.value = str;
@@ -2149,7 +2796,7 @@
       t.textContent = msg;
       t.classList.remove('opacity-0'); t.classList.add('opacity-100');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { t.classList.remove('opacity-100'); t.classList.add('opacity-0'); }, 2000);
+      toastTimer = setTimeout(() => { t.classList.remove('opacity-100'); t.classList.add('opacity-0'); }, 2200);
     }
 
     function wireAccordion(btnId, bodyId, chevId, key) {
@@ -2169,6 +2816,7 @@
         state.act = btn.dataset.act;
         saveState();
         renderAllMain();
+        if (activeDrawer === 'passives') renderDrawer(true);
       });
     });
 
@@ -2240,9 +2888,9 @@
     foundInput.addEventListener('paste', () => {
       setTimeout(() => {
         const parsed = parsePoE2Tooltip(foundInput.value, state.selectedSlotId);
-        if (parsed && parsed._invalidPaste) {
+        if (parsed && parsed._invalidCodePaste) {
           foundInput.value = '';
-          showToast('Not a PoE 2 item — hover an item in-game and press Ctrl+C first.');
+          showToast('Ignored HTML/code paste — press Ctrl+C on a PoE 2 item.');
           return;
         }
         if (parsed) {
@@ -2266,9 +2914,9 @@
     eqInput.addEventListener('paste', () => {
       setTimeout(() => {
         const parsed = parsePoE2Tooltip(eqInput.value, state.selectedSlotId);
-        if (parsed && parsed._invalidPaste) {
+        if (parsed && parsed._invalidCodePaste) {
           eqInput.value = '';
-          showToast('Not a PoE 2 item — hover an item in-game and press Ctrl+C first.');
+          showToast('Ignored HTML/code paste — press Ctrl+C on a PoE 2 item.');
           return;
         }
         if (parsed) {
@@ -2286,14 +2934,7 @@
       state.equipped[state.selectedSlotId].name = e.target.value;
       saveState();
       renderPaperDoll();
-      const meta = getItemDisplayMeta(state.selectedSlotId, state.equipped[state.selectedSlotId]);
-      const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
-      const eqSummary = document.getElementById('acc-equipped-summary');
-      if (hasData(state.equipped[state.selectedSlotId])) {
-        eqSummary.innerHTML = `<span class="text-slate-400">Equipped:</span> <span class="font-semibold" style="color:${theme.text}">${esc(meta.name)}</span>`;
-      } else {
-        eqSummary.innerHTML = `<span class="text-slate-400">Equipped: Empty — click to add</span>`;
-      }
+      updateEquippedSummaryHeader(state.selectedSlotId);
     });
 
     document.getElementById('btn-clear-equipped').addEventListener('click', () => {
@@ -2307,7 +2948,7 @@
     document.querySelectorAll('.manual-target-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.manualTarget = btn.dataset.manualTarget;
-        renderManualFields(SLOTS.find(s => s.id === state.selectedSlotId));
+        renderManualFields(getSlotDef(state.selectedSlotId));
       });
     });
 
