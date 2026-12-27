@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plant Oracle Druid — PoE 2 Companion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0d1015;
+      color: #e2e8f0;
+      padding-top: 8px;
+      transition: padding-top 150ms ease;
+    }
+    /* Google Sites 60px top safe-area offset (toggleable in Tools) */
+    body.sites-offset {
+      padding-top: 60px;
+    }
+    /* Exact 8x7 Path of Exile 2 Inventory Paper-Doll Grid (125% Zoom 1080p Fit) */
+    .poe2-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(7, 48px);
+      gap: 5px;
+      width: 100%;
+      min-width: 450px;
+    }
+    .slot-tile {
+      background-color: #141922;
+      border: 1px solid #242d3d;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .slot-tile:hover {
+      background-color: #1a212e;
+      border-color: #364359;
+    }
+    .drawer-panel {
+      transform: translateX(100%);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-panel.open {
+      transform: translateX(0);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.35;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1015; }
+    ::-webkit-scrollbar-thumb { background: #242d3d; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-[#4e9af1]/25 selection:text-slate-100">
+
+  <div class="max-w-[1140px] mx-auto px-3 pb-2.5 flex flex-col gap-2">
+
+    <!-- ===================================================================
+         1. SLIM TOP BAR (~38px)
+    ==================================================================== -->
+    <header class="rounded-xl bg-[#141922] border border-[#242d3d] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="text-sm font-bold tracking-tight text-[#d4a853]">Plant Oracle Druid</span>
+        <div class="inline-flex items-center rounded-lg bg-[#0d1015] p-0.5 border border-[#242d3d]" role="group" aria-label="Act Resistance Penalty">
+          <button type="button" data-act="4" class="act-btn px-2 py-0.5 rounded-md text-xs font-medium transition-colors cursor-pointer">Act 4</button>
+          <button type="button" data-act="5" class="act-btn px-2 py-0.5 rounded-md text-xs font-medium transition-colors cursor-pointer">Act 5</button>
+          <button type="button" data-act="6" class="act-btn px-2 py-0.5 rounded-md text-xs font-medium transition-colors cursor-pointer">Act 6</button>
+          <button type="button" data-act="maps" class="act-btn px-2 py-0.5 rounded-md text-xs font-medium transition-colors cursor-pointer">Maps</button>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Drawers">
+        <button type="button" data-drawer="spells" class="drawer-trigger px-2.5 py-1 rounded-lg bg-[#0d1015] hover:bg-[#1c2331] border border-[#242d3d] text-xs font-medium text-slate-200 transition-colors cursor-pointer">Spells</button>
+        <button type="button" data-drawer="passives" class="drawer-trigger px-2.5 py-1 rounded-lg bg-[#0d1015] hover:bg-[#1c2331] border border-[#242d3d] text-xs font-medium text-slate-200 transition-colors cursor-pointer">Passives</button>
+        <button type="button" data-drawer="actguide" class="drawer-trigger px-2.5 py-1 rounded-lg bg-[#0d1015] hover:bg-[#1c2331] border border-[#242d3d] text-xs font-medium text-slate-200 transition-colors cursor-pointer">Act 5–6</button>
+        <button type="button" data-drawer="tools" class="drawer-trigger px-2.5 py-1 rounded-lg bg-[#0d1015] hover:bg-[#1c2331] border border-[#242d3d] text-xs font-medium text-slate-200 transition-colors cursor-pointer">Tools</button>
+      </nav>
+    </header>
+
+    <!-- ===================================================================
+         2. COMPACT VITALS STRIP (~36px) & COLLAPSIBLE CHARACTER PANEL
+    ==================================================================== -->
+    <section class="rounded-xl bg-[#141922] border border-[#242d3d] overflow-hidden">
+      <button
+        id="btn-toggle-vitals"
+        type="button"
+        aria-expanded="false"
+        class="w-full px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-[#1a212e] transition-colors cursor-pointer text-left"
+      >
+        <div id="vitals-pills" class="flex flex-wrap items-center gap-1.5">
+          <!-- Rendered via JS: Lv, Fire, Cold, Light, Spirit, Str, Dex, Int -->
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 shrink-0">
+          <span class="hidden sm:inline">Character &amp; bonuses</span>
+          <svg id="vitals-chevron" class="w-3.5 h-3.5 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <!-- Expanded Character Stats & Bonuses Panel (Closed by Default) -->
+      <div id="vitals-expanded" class="hidden border-t border-[#242d3d] bg-[#10141c] px-3.5 py-3 flex-col gap-3">
+
+        <!-- Row 1: Character Level + Base Attributes + Sync Helper -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- Level & Base Attributes -->
+          <div class="rounded-lg bg-[#141922] border border-[#242d3d] p-2.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-200">Character Level &amp; Base Attributes</span>
+              <span class="text-[10px] text-slate-500">Class + Passive Tree (without gear)</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <label class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-slate-400 font-medium">Level</span>
+                <input id="inp-char-level" type="number" min="0" max="100" placeholder="0" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#d4a853] focus:outline-none" />
+              </label>
+              <label class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-slate-400 font-medium">Base Str</span>
+                <input id="inp-base-str" type="number" min="0" placeholder="0" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#4e9af1] focus:outline-none" />
+              </label>
+              <label class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-slate-400 font-medium">Base Dex</span>
+                <input id="inp-base-dex" type="number" min="0" placeholder="0" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#34c77b] focus:outline-none" />
+              </label>
+              <label class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-slate-400 font-medium">Base Int</span>
+                <input id="inp-base-int" type="number" min="0" placeholder="0" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#4e9af1] focus:outline-none" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Inline Sync from In-Game Sheet (C) -->
+          <div class="rounded-lg bg-[#141922] border border-[#242d3d] p-2.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-[#4e9af1]">Sync from In-Game Sheet (C)</span>
+              <span class="text-[10px] text-slate-500">Enter sheet totals &rarr; auto-subtracts gear</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2 items-end">
+              <label class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-slate-400 font-medium">Sheet Str</span>
+                <input id="inp-sheet-str" type="number" min="0" placeholder="Str" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#4e9af1] focus:outline-none" />
+              </label>
+              <label class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-slate-400 font-medium">Sheet Dex</span>
+                <input id="inp-sheet-dex" type="number" min="0" placeholder="Dex" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#34c77b] focus:outline-none" />
+              </label>
+              <label class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-slate-400 font-medium">Sheet Int</span>
+                <input id="inp-sheet-int" type="number" min="0" placeholder="Int" class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-xs text-slate-100 focus:border-[#4e9af1] focus:outline-none" />
+              </label>
+              <button id="btn-auto-calc-base" type="button" class="py-1 px-2 rounded-md bg-[#4e9af1]/20 hover:bg-[#4e9af1]/30 text-[#4e9af1] border border-[#4e9af1]/40 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap">
+                Auto-Calc Base
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Secondary Live Totals -->
+        <div id="secondary-totals" class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+          <!-- Rendered via JS -->
+        </div>
+
+        <!-- Row 3: Campaign Permanent Bonuses (All Unchecked by Default) -->
+        <div class="rounded-lg bg-[#141922] border border-[#242d3d] p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-300">Campaign Permanent Bonuses</span>
+            <span id="bonuses-count" class="text-[10px] text-slate-500">(0 active)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 text-xs">
+            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" data-bonus="fire10" class="bonus-chk accent-[#4e9af1] w-3.5 h-3.5 cursor-pointer" />
+              <span>+10% Fire Res (Act 1–3)</span>
+            </label>
+            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" data-bonus="cold10" class="bonus-chk accent-[#4e9af1] w-3.5 h-3.5 cursor-pointer" />
+              <span>+10% Cold Res (Act 1–3)</span>
+            </label>
+            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" data-bonus="light10" class="bonus-chk accent-[#4e9af1] w-3.5 h-3.5 cursor-pointer" />
+              <span>+10% Light Res (Act 1–3)</span>
+            </label>
+            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" data-bonus="a4Tattoos" class="bonus-chk accent-[#4e9af1] w-3.5 h-3.5 cursor-pointer" />
+              <span>Act 4 Tattoos (+5% All Ele Res)</span>
+            </label>
+            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" data-bonus="spirit60" class="bonus-chk accent-[#34c77b] w-3.5 h-3.5 cursor-pointer" />
+              <span>Act 1–3 Spirit (+60)</span>
+            </label>
+            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" data-bonus="spirit40" class="bonus-chk accent-[#34c77b] w-3.5 h-3.5 cursor-pointer" />
+              <span>Act 5 Blighted Crypt Spirit (+40)</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         3. MAIN TWO-COLUMN WORKSPACE (SINGLE-SCREEN 125% ZOOM FIT)
+    ==================================================================== -->
+    <main class="grid grid-cols-1 lg:grid-cols-[minmax(490px,58%)_minmax(340px,42%)] gap-3 items-start">
+
+      <!-- LEFT COLUMN: EXACT 8x7 POE 2 PAPER-DOLL -->
+      <section class="rounded-xl bg-[#141922] border border-[#242d3d] px-3 py-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between text-[11px] text-slate-400">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#d4a853]"></span> Offense</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#4e9af1]"></span> Defense</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#34c77b]"></span> Utility</span>
+          </div>
+          <span class="text-slate-500">Click any slot</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <div id="paperdoll-grid" class="poe2-grid mx-auto max-w-[630px]" aria-label="Path of Exile 2 Equipment Paper-Doll">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: FOCUSED SLOT INSPECTOR & GEAR COMPARER -->
+      <aside class="rounded-xl bg-[#141922] border border-[#242d3d] p-3 flex flex-col gap-2.5 lg:max-h-[432px] lg:overflow-y-auto">
+        <!-- Slot Header -->
+        <div class="flex flex-col gap-1 pb-2 border-b border-[#242d3d]">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="slot-title" class="text-sm font-bold text-slate-100">Weapon</h2>
+            <span id="slot-role-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border">OFFENSE SLOT</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-snug">
+            <span class="text-slate-500 font-medium">#1 Look for:</span>
+            <span id="slot-look-for" class="text-slate-200 font-medium ml-1"></span>
+          </p>
+        </div>
+
+        <!-- Utility-only view (Flasks / Charms) -->
+        <div id="utility-slot-view" class="hidden flex-col gap-2">
+          <div id="utility-slot-tips" class="flex flex-col gap-2 text-xs text-slate-300"></div>
+        </div>
+
+        <!-- Standard Gear Slot View -->
+        <div id="gear-slot-view" class="flex flex-col gap-2.5">
+
+          <!-- Compare a Found Item -->
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <label for="found-paste-input" class="text-xs font-semibold text-[#d4a853]">Compare a Found Item</label>
+              <button id="btn-clear-found" type="button" class="text-[11px] text-slate-400 hover:text-slate-200 transition-colors cursor-pointer">Clear</button>
+            </div>
+            <textarea
+              id="found-paste-input"
+              rows="3"
+              placeholder="Hover item in PoE 2, press Ctrl+C, then paste (Ctrl+V) here..."
+              class="w-full rounded-lg bg-[#0d1015] border border-[#242d3d] focus:border-[#d4a853] focus:outline-none p-2 text-xs text-slate-200 placeholder-slate-500 resize-none"
+            ></textarea>
+          </div>
+
+          <!-- Comparison Verdict Card -->
+          <div id="verdict-card" class="hidden rounded-xl bg-[#0d1015] border border-[#242d3d] p-3 flex-col gap-2.5">
+            <!-- Rendered via JS -->
+          </div>
+
+          <!-- Accordion 1: Equipped Item -->
+          <div class="rounded-lg bg-[#0d1015] border border-[#242d3d] overflow-hidden">
+            <button
+              id="acc-equipped-btn"
+              type="button"
+              aria-expanded="false"
+              class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#141922] transition-colors cursor-pointer"
+            >
+              <span id="acc-equipped-summary" class="text-xs text-slate-300 truncate">Equipped: Empty — click to add</span>
+              <svg id="acc-equipped-chev" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="acc-equipped-body" class="hidden border-t border-[#242d3d] p-2.5 flex-col gap-2">
+              <textarea
+                id="equipped-paste-input"
+                rows="3"
+                placeholder="Paste Ctrl+C of your currently equipped item..."
+                class="w-full rounded-lg bg-[#141922] border border-[#242d3d] focus:border-[#4e9af1] focus:outline-none p-2 text-xs text-slate-200 placeholder-slate-500 resize-none"
+              ></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500">Auto-parses &amp; saves on paste</span>
+                <button id="btn-clear-equipped" type="button" class="px-2.5 py-1 rounded-md bg-[#1a212e] hover:bg-[#ef5350]/20 text-slate-300 hover:text-[#ef5350] border border-[#242d3d] text-[11px] font-medium cursor-pointer">
+                  Remove Equipped
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 2: Manual Stat Tweaks -->
+          <div class="rounded-lg bg-[#0d1015] border border-[#242d3d] overflow-hidden">
+            <button
+              id="acc-manual-btn"
+              type="button"
+              aria-expanded="false"
+              class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#141922] transition-colors cursor-pointer"
+            >
+              <span class="text-xs font-medium text-slate-300">Manual Stat Tweaks</span>
+              <svg id="acc-manual-chev" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="acc-manual-body" class="hidden border-t border-[#242d3d] p-2.5 flex-col gap-2">
+              <div class="inline-flex rounded-lg bg-[#141922] p-0.5 border border-[#242d3d] self-start">
+                <button type="button" data-manual-target="equipped" class="manual-target-btn px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer">Edit Equipped</button>
+                <button type="button" data-manual-target="found" class="manual-target-btn px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer">Edit Found</button>
+              </div>
+              <div id="manual-fields-container" class="flex flex-col gap-1.5">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 3: Self-Found Tips -->
+          <div class="rounded-lg bg-[#0d1015] border border-[#242d3d] overflow-hidden">
+            <button
+              id="acc-tips-btn"
+              type="button"
+              aria-expanded="false"
+              class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#141922] transition-colors cursor-pointer"
+            >
+              <span class="text-xs font-medium text-slate-300">Self-Found Tips for This Slot</span>
+              <svg id="acc-tips-chev" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="acc-tips-body" class="hidden border-t border-[#242d3d] p-2.5">
+              <ul id="slot-tips-list" class="flex flex-col gap-1.5 text-xs text-slate-300 list-disc pl-4 leading-relaxed"></ul>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ===================================================================
+       SLIDE-OVER DRAWER
+  ==================================================================== -->
+  <div id="drawer-backdrop" class="fixed inset-0 z-40 hidden bg-black/60 backdrop-blur-[1px]"></div>
+
+  <div
+    id="drawer-panel"
+    role="dialog"
+    aria-modal="true"
+    class="drawer-panel fixed top-0 right-0 z-50 h-full w-full max-w-md bg-[#10141c] border-l border-[#242d3d] shadow-2xl flex flex-col"
+  >
+    <div class="px-4 py-3 border-b border-[#242d3d] bg-[#141922] flex items-center justify-between gap-2">
+      <h2 id="drawer-title" class="text-sm font-bold text-[#d4a853]">Drawer</h2>
+      <button
+        id="btn-close-drawer"
+        type="button"
+        aria-label="Close drawer"
+        class="px-2 py-1 rounded-md text-slate-400 hover:text-slate-100 hover:bg-[#1c2331] text-sm font-bold transition-colors cursor-pointer"
+      >&times;</button>
+    </div>
+    <div id="drawer-content" class="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+      <!-- Rendered dynamically -->
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg bg-[#141922] border border-[#34c77b]/50 text-[#34c77b] text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"
+  ></div>
+
+  <!-- Hidden textarea for iframe-safe clipboard copy -->
+  <textarea id="clipboard-helper" class="sr-only" aria-hidden="true" readonly></textarea>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & VERIFIED PATCH 1.0 DATA
+    // =========================================================================
+    const STORAGE_KEY = 'poe2_plant_oracle_clean_v3';
+    const VENDOR_REGEX = '"y: (r|m)" "\\d+% i.+mov|ph.*da|ell.*ge$|^\\+.*l sp.*ls$|^\\+.*al sp.*ls$|spiri|st spe|\\d.+life" "s: (am|ri|be|wa|st|gl|boo|bod|he|fo)"';
+    const ACT_PENALTIES = { '4': -30, '5': -40, '6': -50, 'maps': -60 };
+
+    // Shared attribute + requirement fields for Manual Stat Tweaks
+    const ATTR_REQ_FIELDS = [
+      { key: 'str', label: '+Strength', type: 'number' },
+      { key: 'dex', label: '+Dexterity', type: 'number' },
+      { key: 'int', label: '+Intelligence', type: 'number' },
+      { key: 'reqLevel', label: 'Req Level', type: 'number' },
+      { key: 'reqStr', label: 'Req Str', type: 'number' },
+      { key: 'reqDex', label: 'Req Dex', type: 'number' },
+      { key: 'reqInt', label: 'Req Int', type: 'number' }
+    ];
+
+    const SLOTS = [
+      {
+        id: 'weapon',
+        name: 'Weapon',
+        role: 'offense',
+        badge: 'OFFENSE SLOT',
+        weaponSet: true,
+        gridStyle: 'grid-column: 1 / 3; grid-row: 1 / 5;',
+        lookFor: '+ Physical or + All Spell Levels, Spell/Phys Dmg, Cast Speed, Crit',
+        tips: [
+          'Lifesprig (+3 All Spell Skills + Overgrown every 200 mana) stays strong through Act 4 until a +3–4 Rare Wand with high Spell Dmg/Cast Speed or a strong 2H Staff.',
+          'Screamcatcher (Roaring Staff, Lv 49+) rolls +3 Phys Spell Levels, 83–97% MORE Spell Damage, +30 Int, and Pacifies Pinned enemies.',
+          'Both Crit Chance and Crit Damage Bonus help in 1.0 because Forced Outcome re-rolls missed crits at 50% less Crit Damage Bonus.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'isTwoHanded', label: '2-Handed Staff (replaces Offhand)', type: 'checkbox' },
+          { key: 'spellLevels', label: '+Spell / Phys Levels', type: 'number' },
+          { key: 'spellDmg', label: '% Inc Spell / Phys Dmg', type: 'number' },
+          { key: 'moreSpellDmg', label: '% MORE Spell Dmg', type: 'number' },
+          { key: 'castSpeed', label: '% Cast Speed', type: 'number' },
+          { key: 'critChance', label: '% Crit Chance', type: 'number' },
+          { key: 'critDmg', label: '% Crit Dmg Bonus', type: 'number' },
+          { key: 'extraLight', label: '% Extra Lightning Dmg', type: 'number' },
+          { key: 'mana', label: '+Max Mana', type: 'number' },
+          { key: 'lifesprigProc', label: 'Lifesprig Overgrown Proc', type: 'checkbox' },
+          { key: 'isScreamcatcher', label: 'Screamcatcher Unique', type: 'checkbox' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'helmet',
+        name: 'Helmet',
+        role: 'defense',
+        badge: 'DEFENSE SLOT',
+        gridStyle: 'grid-column: 4 / 6; grid-row: 1 / 3;',
+        lookFor: 'Life + Elemental Resistances + ES / Armour',
+        tips: [
+          'Pure defense slot during the campaign. Stack Life and 1–2 Fire/Cold/Lightning Resistance rolls.',
+          'Item Rarity is a nice bonus here for farming more uniques to disenchant into Chance Shards.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'life', label: '+Max Life', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+          { key: 'es', label: 'Energy Shield', type: 'number' },
+          { key: 'armour', label: 'Armour', type: 'number' },
+          { key: 'rarity', label: '% Item Rarity', type: 'number' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'focus',
+        name: 'Focus / Offhand',
+        role: 'offense',
+        badge: 'OFFENSE SLOT',
+        weaponSet: true,
+        gridStyle: 'grid-column: 7 / 9; grid-row: 1 / 5;',
+        lookFor: '+1–2 All Spell Levels, Spell Damage, Cast Speed, ES',
+        tips: [
+          'Sceptre "Allies in your Presence" damage mods do NOT buff your Entangle or Thrashing Vines.',
+          'Swapping a Sceptre for a Rare Focus (+1–2 Spell Levels, Spell Dmg, Cast Speed) is your fastest Act 4–5 DPS upgrade while using Lifesprig.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'spellLevels', label: '+All Spell Levels', type: 'number' },
+          { key: 'spellDmg', label: '% Spell Damage', type: 'number' },
+          { key: 'castSpeed', label: '% Cast Speed', type: 'number' },
+          { key: 'critChance', label: '% Crit Chance', type: 'number' },
+          { key: 'critDmg', label: '% Crit Dmg Bonus', type: 'number' },
+          { key: 'es', label: 'Energy Shield', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'spirit', label: '+Spirit (Sceptre)', type: 'number' },
+          { key: 'mana', label: '+Max Mana', type: 'number' },
+          { key: 'manaRegen', label: '% Mana Regen', type: 'number' },
+          { key: 'allyMods', label: 'Ally-Only Dmg Mods (Sceptre)', type: 'checkbox' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'body',
+        name: 'Body Armour',
+        role: 'defense',
+        badge: 'DEFENSE SLOT',
+        gridStyle: 'grid-column: 4 / 6; grid-row: 3 / 6;',
+        lookFor: 'Life + High ES / Armour + Resists (or +30 Spirit)',
+        tips: [
+          'Your biggest raw survival slot. Prioritize high Life, Elemental Resistances, and Energy Shield / Armour.',
+          'You need +30 Spirit on EITHER Body Armour or Amulet to hit 130 Spirit (CoC + Ravenous Swarm) in Act 5.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'life', label: '+Max Life', type: 'number' },
+          { key: 'spirit', label: '+Spirit', type: 'number' },
+          { key: 'es', label: 'Energy Shield', type: 'number' },
+          { key: 'armour', label: 'Armour', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+          { key: 'rarity', label: '% Item Rarity', type: 'number' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'amulet',
+        name: 'Amulet',
+        role: 'offense',
+        badge: 'OFFENSE / SPIRIT',
+        gridStyle: 'grid-column: 6 / 7; grid-row: 3 / 4;',
+        lookFor: '+30 Spirit (if not on Chest) OR + Spell / Phys Levels',
+        tips: [
+          'Easiest slot to solve your +30 Spirit budget for Cast on Critical (100) + Ravenous Swarm (30).',
+          'If your Chest already has +30 Spirit, hunt for + Spell/Physical Levels with Life, Resists, or Intelligence.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'spirit', label: '+Spirit', type: 'number' },
+          { key: 'spellLevels', label: '+Spell / Phys Levels', type: 'number' },
+          { key: 'spellDmg', label: '% Spell Damage', type: 'number' },
+          { key: 'castSpeed', label: '% Cast Speed', type: 'number' },
+          { key: 'life', label: '+Max Life', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+          { key: 'manaRegen', label: '% Mana Regen', type: 'number' },
+          { key: 'rarity', label: '% Item Rarity', type: 'number' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'ringL',
+        name: 'Left Ring',
+        role: 'defense',
+        badge: 'DEFENSE SLOT',
+        gridStyle: 'grid-column: 3 / 4; grid-row: 4 / 5;',
+        lookFor: 'Elemental Resistances + Life + Int / Mana Regen',
+        tips: [
+          'Use rings to cap Fire, Cold, and Lightning Resistances toward 75% as Act 5 (-40%) and Act 6 (-50%) penalties hit.',
+          'Great slot to pick up Intelligence toward the 103 Int requirement for Cast on Critical.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'life', label: '+Max Life', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+          { key: 'castSpeed', label: '% Cast Speed', type: 'number' },
+          { key: 'manaRegen', label: '% Mana Regen', type: 'number' },
+          { key: 'rarity', label: '% Item Rarity', type: 'number' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'ringR',
+        name: 'Right Ring',
+        role: 'defense',
+        badge: 'DEFENSE SLOT',
+        gridStyle: 'grid-column: 6 / 7; grid-row: 4 / 5;',
+        lookFor: 'Elemental Resistances + Life + Int / Mana Regen',
+        tips: [
+          'Same priority as Left Ring: plug missing Elemental Resistances and stack Life.',
+          'Mana Regen and Cast Speed are strong secondary rolls for bossing.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'life', label: '+Max Life', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+          { key: 'castSpeed', label: '% Cast Speed', type: 'number' },
+          { key: 'manaRegen', label: '% Mana Regen', type: 'number' },
+          { key: 'rarity', label: '% Item Rarity', type: 'number' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'gloves',
+        name: 'Gloves',
+        role: 'defense',
+        badge: 'DEFENSE SLOT',
+        gridStyle: 'grid-column: 2 / 4; grid-row: 5 / 7;',
+        lookFor: 'Life + Elemental Resistances + ES / Armour',
+        tips: [
+          'Ignore attack rolls—gloves are purely for Life, Resistances, and Energy Shield / Armour.',
+          'Item Rarity is a nice bonus if your resists are already covered.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'life', label: '+Max Life', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+          { key: 'es', label: 'Energy Shield', type: 'number' },
+          { key: 'armour', label: 'Armour', type: 'number' },
+          { key: 'rarity', label: '% Item Rarity', type: 'number' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'belt',
+        name: 'Belt',
+        role: 'defense',
+        badge: 'DEFENSE SLOT',
+        gridStyle: 'grid-column: 4 / 6; grid-row: 6 / 7;',
+        lookFor: 'Life + Elemental Resistances + Extra Charm Slots',
+        tips: [
+          'Reliable self-found slot for fixing Elemental Resistances and Life.',
+          'Extra Charm Slots (2–3) are huge for Act 5–6 boss fights.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'life', label: '+Max Life', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+          { key: 'armour', label: 'Armour', type: 'number' },
+          { key: 'rarity', label: '% Item Rarity', type: 'number' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'boots',
+        name: 'Boots',
+        role: 'defense',
+        badge: 'DEFENSE SLOT',
+        gridStyle: 'grid-column: 6 / 8; grid-row: 5 / 7;',
+        lookFor: '20%+ Movement Speed + Life + Elemental Resistances',
+        tips: [
+          'Avoid dropping below 20% Movement Speed—it is both your clear speed and your primary boss-dodging defense.',
+          'Check Rog\'s shop every level-up for 20–25% Move Speed boots with Life/Resists.'
+        ],
+        fields: [
+          { key: 'name', label: 'Item Name', type: 'text' },
+          { key: 'moveSpeed', label: '% Movement Speed', type: 'number' },
+          { key: 'life', label: '+Max Life', type: 'number' },
+          { key: 'fireRes', label: 'Fire Res %', type: 'number' },
+          { key: 'coldRes', label: 'Cold Res %', type: 'number' },
+          { key: 'lightRes', label: 'Light Res %', type: 'number' },
+          { key: 'chaosRes', label: 'Chaos Res %', type: 'number' },
+          { key: 'es', label: 'Energy Shield', type: 'number' },
+          { key: 'armour', label: 'Armour', type: 'number' },
+          { key: 'rarity', label: '% Item Rarity', type: 'number' },
+          ...ATTR_REQ_FIELDS
+        ]
+      },
+      {
+        id: 'lifeFlask',
+        name: 'Life Flask',
+        role: 'utility',
+        badge: 'UTILITY SLOT',
+        gridStyle: 'grid-column: 1 / 2; grid-row: 6 / 8;',
+        isUtilityOnly: true,
+        lookFor: 'Latest Base Tier + Instant Recovery & Bleed Removal',
+        tips: [
+          'Always upgrade to the highest Life Flask base tier you can equip.',
+          'Roll for partial/full Instant Recovery + Bleeding removal for Act 5–6 boss slams.'
+        ]
+      },
+      {
+        id: 'manaFlask',
+        name: 'Mana Flask',
+        role: 'utility',
+        badge: 'UTILITY SLOT',
+        gridStyle: 'grid-column: 8 / 9; grid-row: 6 / 8;',
+        isUtilityOnly: true,
+        lookFor: 'Latest Base Tier + Charges per Second / Recovery',
+        tips: [
+          'Essential for sustaining Thrashing Vines on long boss fights.',
+          'Look for Charges per Second or Increased Charges Gained.'
+        ]
+      },
+      {
+        id: 'charms',
+        name: 'Charms',
+        role: 'utility',
+        badge: 'UTILITY SLOT',
+        gridStyle: 'grid-column: 3 / 7; grid-row: 7 / 8;',
+        size: 'charms',
+        isUtilityOnly: true,
+        lookFor: 'Thawing (Freeze), Dousing (Ignite), Amethyst (Chaos)',
+        tips: [
+          'Thawing Charm (Freeze immunity) is your #1 default slot.',
+          'Swap in Dousing Charm (Ignite) for Fire DoT bosses and Amethyst Charm for Chaos-heavy zones.'
+        ]
+      }
+    ];
+
+    const SPELL_STAGES = {
+      manual: {
+        label: 'Act 4 (Manual Storm)',
+        hotbar: 'Entangle (clear) · Thrashing Vines (bosses) · Manual Thunderstorm · Vulnerability',
+        skills: [
+          { name: 'Entangle', tag: 'ACTIVE · CLEAR', supports: ['Unleash', 'Accelerated Growth', 'Rapid Casting II', 'Brutality (drop if Extra Ele Dmg)'], note: 'Cast ahead so packs chase you onto vines.' },
+          { name: 'Thrashing Vines', tag: 'ACTIVE · BOSS', supports: ['Accelerated Growth', 'Rapid Casting I/II', 'Brutality'], note: 'Boss rule: 3 Entangle : 1 Thrashing Vines. Do NOT spam Thrashing Vines.' },
+          { name: 'Thunderstorm (Manual)', tag: 'ACTIVE · WATER', supports: ['Magnified Area II', 'Prolonged Duration II'], note: 'Drop on rares/bosses to water plants until Cast on Critical unlocks at Lv 58.' },
+          { name: 'Ravenous Swarm', tag: '30 SPIRIT', supports: ['Armour Demolisher II (or I until Tier 3)', 'Brutality II', 'Corrosion'], note: 'Stand near the boss so your swarm continuously breaks armour.' },
+          { name: 'Vulnerability', tag: 'CURSE', supports: ['Heightened Curse', 'Magnified Area'], note: 'Keep leveled so it stays above the monster-level cap.' }
+        ]
+      },
+      coc: {
+        label: 'Act 5–6 (CoC Online)',
+        hotbar: 'Entangle (auto-triggers Storm) · Thrashing Vines (bosses) · Vulnerability',
+        skills: [
+          { name: 'Entangle', tag: 'ACTIVE · CLEAR', supports: ['Unleash', 'Accelerated Growth', 'Rapid Casting II', 'Brutality (drop if Extra Ele Dmg)'], note: 'Forced Outcome guarantees crits, auto-triggering Cast on Critical + Thunderstorm.' },
+          { name: 'Thrashing Vines', tag: 'ACTIVE · BOSS', supports: ['Accelerated Growth', 'Rapid Casting I/II', 'Brutality'], note: 'Maintain the 3 Entangle : 1 Thrashing Vines ratio on bosses.' },
+          { name: 'Cast on Critical', tag: '100 SPIRIT · LV 58 · 103 INT', supports: ['Thunderstorm (level toward Lv 18)', 'Boundless Energy II', 'Magnified Area'], note: 'Tier 14 Uncut Spirit Gem drops in Area Lv 59+ zones. Remove manual Thunderstorm from hotbar.' },
+          { name: 'Ravenous Swarm', tag: '30 SPIRIT', supports: ['Armour Demolisher II (or I until Tier 3)', 'Brutality II', 'Corrosion'], note: 'Needs 130 total Spirit alongside CoC (+30 Spirit on Amulet or Body Armour).' },
+          { name: 'Vulnerability', tag: 'CURSE', supports: ['Heightened Curse', 'Magnified Area'], note: 'Keep leveled for monster-level cap (Lv 12 -> Mobs 61, Lv 13 -> 66, Lv 14 -> 72).' }
+        ]
+      },
+      screamcatcher: {
+        label: 'With Screamcatcher',
+        hotbar: 'Entangle · Thrashing Vines · Vulnerability · Eternal Screams (built-in)',
+        skills: [
+          { name: 'Entangle', tag: 'ACTIVE · CLEAR', supports: ['Unleash', 'Accelerated Growth', 'Pure Brutality', 'Rapid Casting II'], note: 'Screamcatcher deals no Elemental Damage, making Pure Brutality a free multiplier.' },
+          { name: 'Thrashing Vines', tag: 'ACTIVE · BOSS', supports: ['Accelerated Growth', 'Rapid Casting I/II', 'Pure Brutality'], note: '3 Entangle : 1 Thrashing Vines. Pinned enemies are Pacified and cannot deal damage.' },
+          { name: 'Cast on Critical', tag: '100 SPIRIT · LOW MANA', supports: ['Thunderstorm (CUT AT LEVEL 5!)', 'Boundless Energy II', 'Magnified Area'], note: 'Cut Thunderstorm at Lv 5 to save mana—Screamcatcher deals no Ele Dmg so you only need it to water plants.' },
+          { name: 'Eternal Screams', tag: 'SCREAMCATCHER BUILT-IN', supports: ['Heft', 'Pure Brutality', 'Execute II', 'Physical Mastery'], note: 'Granted automatically by Screamcatcher for extra physical burst.' },
+          { name: 'Ravenous Swarm', tag: '30 SPIRIT', supports: ['Armour Demolisher II (or I until Tier 3)', 'Brutality II', 'Corrosion'], note: 'Stand close to bosses for armour break. Needs 130 total Spirit with CoC.' },
+          { name: 'Vulnerability', tag: 'CURSE', supports: ['Heightened Curse', 'Magnified Area'], note: 'Keep leveled for monster-level cap.' }
+        ]
+      }
+    };
+
+    const PASSIVE_CHECKLISTS = {
+      ascendancy: [
+        { id: 'asc_entwined', title: '1. Entwined Realities / Pathing', desc: 'Opening Oracle ascendancy pathing toward Forced Outcome.' },
+        { id: 'asc_forced', title: '2. Forced Outcome', desc: 'Re-rolls missed crits until they succeed (50% less Crit Damage Bonus per re-roll in 1.0). Reliably triggers Cast on Critical.' },
+        { id: 'asc_unseen', title: '3. The Unseen Path', desc: 'Unlocks Oracle-only passive tree nodes for late-campaign & endgame scaling.' },
+        { id: 'asc_converging', title: '4. Converging Paths (Endgame)', desc: 'Final Ascendancy point for Maps scaling.' }
+      ],
+      philosophy: [
+        { id: 'tree_stage1', title: 'Stage 1: Early Spell / Plant / Cast Speed', desc: 'Prioritize Spell, Physical, Plant Damage, Cast Speed, Area, and Mana Regen while leveling.' },
+        { id: 'tree_stage2', title: 'Stage 2: Defense (ES / Life / Resists)', desc: 'Rely on your 6 defensive gear slots first, then grab nearby ES/Life/Resist clusters as Act 5–6 penalties hit.' },
+        { id: 'tree_stage3', title: 'Stage 3: Crit Chance & Crit Damage (Forced Outcome)', desc: 'Scale both Crit Chance and Crit Damage Bonus so Forced Outcome re-rolls stay high DPS.' },
+        { id: 'tree_stage4', title: 'Stage 4: Endgame ES / Int / Pin & Phys Scaling', desc: 'Transition into Energy Shield, Intelligence (103+ for CoC), and Pin/Physical clusters in Maps.' }
+      ]
+    };
+
+    const GUIDE_CHECKLISTS = {
+      act5: [
+        { id: 'g_a5_cisterns', title: 'The Cisterns — +5% Max Life', desc: 'Destroy Roach Nests blocking the Waterwheel -> drink Mysterious Vial from Elwynian.' },
+        { id: 'g_a5_arena', title: 'The Grand Arena — +2 Passive Points', desc: 'Off Plaza of Patrons: kill Thrax -> return Veronica.' },
+        { id: 'g_a5_crypt', title: 'Blighted Crypt (Lv 58) — +40 Spirit', desc: 'Consume Gemcrust Skull (+40 Spirit). Elwynian gives Lv 14 Uncut Skill Gem (NOT Spirit Gem — Lv 14 Spirit Gems drop in Area Lv 59+ zones; Hooded One can Reshape gems for Gold).' },
+        { id: 'g_a5_pleasure', title: 'Den of Pleasure (Lv 59) — +2 Passive Points', desc: 'Off Fallen Estates: kill Armando.' },
+        { id: 'g_a5_chance', title: 'Free Orb of Chance', desc: 'Grab campaign Orb of Chance & keep stashing white Roaring Staves for Screamcatcher.' }
+      ],
+      act6: [
+        { id: 'g_a6_oriana', title: 'Oriana\'s Dream (Lv 63) — +2 Passive Points', desc: 'Defeat Oriana, the Fractured. Cap all 3 Elemental Resists at -50% penalty first.' },
+        { id: 'g_a6_beast', title: 'The Ziggurat Refuge (Lv 64) — Final Boss', desc: 'Defeat The Beast (Phys + Fire/Cold/Lightning), then speak to Doryani.' }
+      ]
+    };
+
+    // =========================================================================
+    // 2. STATE (ZERO PRE-FILLED ASSUMPTIONS)
+    // =========================================================================
+    function createEmptyState() {
+      return {
+        act: '4',
+        selectedSlotId: 'weapon',
+        spellStage: 'manual',
+        manualTarget: 'equipped',
+        sitesOffset: false,
+        charLevel: 0,
+        baseStr: 0,
+        baseDex: 0,
+        baseInt: 0,
+        bonuses: {
+          fire10: false,
+          cold10: false,
+          light10: false,
+          a4Tattoos: false,
+          spirit60: false,
+          spirit40: false
+        },
+        equipped: {},
+        found: {},
+        checks: {}
+      };
+    }
+
+    let state = createEmptyState();
+    let activeDrawer = null;
+    let vitalsOpen = false;
+    let accState = { equipped: false, manual: false, tips: false };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...createEmptyState(),
+            ...parsed,
+            bonuses: { ...createEmptyState().bonuses, ...(parsed.bonuses || {}) },
+            equipped: parsed.equipped || {},
+            found: parsed.found || {},
+            checks: parsed.checks || {}
+          };
+        }
+      } catch (e) {
+        state = createEmptyState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function hasData(item) {
+      if (!item) return false;
+      return Object.values(item).some(v => (typeof v === 'boolean' ? v : typeof v === 'number' ? v > 0 : typeof v === 'string' ? v.trim().length > 0 : false));
+    }
+
+    // =========================================================================
+    // 3. CHARACTER TOTALS & REQUIREMENT CALCULATOR
+    // =========================================================================
+    function computeTotals(overrideSlot = null, overrideItem = null) {
+      const penalty = ACT_PENALTIES[state.act] ?? -30;
+      const tattooRes = state.bonuses.a4Tattoos ? 5 : 0;
+
+      let fireRes = penalty + (state.bonuses.fire10 ? 10 : 0) + tattooRes;
+      let coldRes = penalty + (state.bonuses.cold10 ? 10 : 0) + tattooRes;
+      let lightRes = penalty + (state.bonuses.light10 ? 10 : 0) + tattooRes;
+      let chaosRes = 0;
+      let spirit = (state.bonuses.spirit60 ? 60 : 0) + (state.bonuses.spirit40 ? 40 : 0);
+
+      let gearLife = 0, es = 0, armour = 0, moveSpeed = 0, rarity = 0, spellLevels = 0;
+      let gearStr = 0, gearDex = 0, gearInt = 0;
+
+      const effWeapon = overrideSlot === 'weapon' ? (overrideItem || {}) : (state.equipped.weapon || {});
+      const is2H = !!(effWeapon.isTwoHanded || effWeapon.isScreamcatcher);
+
+      SLOTS.forEach(s => {
+        if (s.isUtilityOnly) return;
+        if (s.id === 'focus' && is2H) return;
+        const it = overrideSlot === s.id ? (overrideItem || {}) : (state.equipped[s.id] || {});
+        fireRes += Number(it.fireRes) || 0;
+        coldRes += Number(it.coldRes) || 0;
+        lightRes += Number(it.lightRes) || 0;
+        chaosRes += Number(it.chaosRes) || 0;
+        spirit += Number(it.spirit) || 0;
+        gearLife += Number(it.life) || 0;
+        es += Number(it.es) || 0;
+        armour += Number(it.armour) || 0;
+        moveSpeed += Number(it.moveSpeed) || 0;
+        rarity += Number(it.rarity) || 0;
+        spellLevels += Number(it.spellLevels) || 0;
+        gearStr += Number(it.str) || 0;
+        gearDex += Number(it.dex) || 0;
+        gearInt += Number(it.int) || 0;
+      });
+
+      const strTotal = (Number(state.baseStr) || 0) + gearStr;
+      const dexTotal = (Number(state.baseDex) || 0) + gearDex;
+      const intTotal = (Number(state.baseInt) || 0) + gearInt;
+      const life = gearLife + (strTotal * 2);
+
+      return {
+        fireRes, coldRes, lightRes, chaosRes, spirit,
+        life, gearLife, es, armour, moveSpeed, rarity, spellLevels,
+        gearStr, gearDex, gearInt,
+        strTotal, dexTotal, intTotal, is2H
+      };
+    }
+
+    // Check if an currently equipped item fails Level or Str/Dex/Int requirements
+    function equippedSlotFailsReq(slotId, totals) {
+      const it = state.equipped[slotId];
+      if (!hasData(it)) return false;
+      const lv = Number(state.charLevel) || 0;
+      const hasAnyBase = (Number(state.baseStr) || 0) > 0 || (Number(state.baseDex) || 0) > 0 || (Number(state.baseInt) || 0) > 0;
+      if (lv > 0 && (Number(it.reqLevel) || 0) > lv) return true;
+      if (hasAnyBase) {
+        if ((Number(it.reqStr) || 0) > totals.strTotal) return true;
+        if ((Number(it.reqDex) || 0) > totals.dexTotal) return true;
+        if ((Number(it.reqInt) || 0) > totals.intTotal) return true;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 4. ROBUST POE 2 CTRL+C TOOLTIP PARSER
+    // =========================================================================
+    function parsePoE2Tooltip(rawText, slotId) {
+      const text = (rawText || '').trim();
+      if (!text) return null;
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const item = {};
+
+      const rarityIdx = lines.findIndex(l => /^Rarity:/i.test(l));
+      if (rarityIdx >= 0 && lines[rarityIdx + 1]) item.name = lines[rarityIdx + 1];
+      else if (lines[0] && !lines[0].includes(':') && lines[0].length < 48) item.name = lines[0];
+
+      const header = lines.slice(0, 7).join(' ');
+      if (slotId === 'weapon' && /\b(?:Roaring\s+|Quarter)?Staff\b/i.test(header) && !/\bWand\b/i.test(header)) {
+        item.isTwoHanded = true;
+      }
+      if (/Lifesprig/i.test(text) || /Plant skill will be Overgrown/i.test(text)) item.lifesprigProc = true;
+      if (/Screamcatcher/i.test(text) || /Enemies Pinned by you are Pacified/i.test(text) || /Deal no Elemental Damage/i.test(text)) {
+        item.isScreamcatcher = true;
+        if (slotId === 'weapon') item.isTwoHanded = true;
+      }
+      if (/Allies in your Presence/i.test(text)) item.allyMods = true;
+
+      const acc = {
+        spellLevels: 0, spellDmg: 0, moreSpellDmg: 0, castSpeed: 0,
+        critChance: 0, critDmg: 0, extraLight: 0, spirit: 0,
+        life: 0, fireRes: 0, coldRes: 0, lightRes: 0, chaosRes: 0,
+        es: 0, armour: 0, moveSpeed: 0, rarity: 0, mana: 0, manaRegen: 0,
+        str: 0, dex: 0, int: 0,
+        reqLevel: 0, reqStr: 0, reqDex: 0, reqInt: 0
+      };
+
+      let inReqBlock = false;
+
+      for (const rawLine of lines) {
+        // Strip (augmented) and (unmet) tags cleanly
+        const line = rawLine.replace(/\s*\((?:augmented|unmet)\)/gi, '').trim();
+
+        if (/^--------/.test(line)) {
+          inReqBlock = false;
+          continue;
+        }
+        if (/^Requirements:$/i.test(line)) {
+          inReqBlock = true;
+          continue;
+        }
+
+        // Single-line Requirements format: "Requires: Level 40, 65 Int" or "Requires Level 52, 42 Str, 95 Int"
+        if (/^Requires:?/i.test(line)) {
+          const lvM = line.match(/Level\s+(\d+)/i);
+          const strM = line.match(/(\d+)\s+Str/i);
+          const dexM = line.match(/(\d+)\s+Dex/i);
+          const intM = line.match(/(\d+)\s+Int/i);
+          if (lvM) acc.reqLevel = Math.max(acc.reqLevel, +lvM[1]);
+          if (strM) acc.reqStr = Math.max(acc.reqStr, +strM[1]);
+          if (dexM) acc.reqDex = Math.max(acc.reqDex, +dexM[1]);
+          if (intM) acc.reqInt = Math.max(acc.reqInt, +intM[1]);
+          continue;
+        }
+
+        // Multi-line Requirements block
+        if (inReqBlock) {
+          let rm;
+          if ((rm = line.match(/^Level:\s*(\d+)/i))) { acc.reqLevel = +rm[1]; continue; }
+          if ((rm = line.match(/^Str(?:ength)?:\s*(\d+)/i))) { acc.reqStr = +rm[1]; continue; }
+          if ((rm = line.match(/^Dex(?:terity)?:\s*(\d+)/i))) { acc.reqDex = +rm[1]; continue; }
+          if ((rm = line.match(/^Int(?:elligence)?:\s*(\d+)/i))) { acc.reqInt = +rm[1]; continue; }
+        }
+
+        if (/Allies in your Presence/i.test(line)) continue;
+
+        let m;
+        // Skill levels
+        if ((m = line.match(/\+(\d+)\s+to Level of all (?:Physical )?(?:Spell )?Skills/i))) {
+          if (/Spell|Physical/i.test(line)) acc.spellLevels += +m[1];
+        }
+        // Damage & Speed & Crit
+        if ((m = line.match(/(\d+)%\s+increased (?:Spell|Physical) Damage/i))) acc.spellDmg += +m[1];
+        if ((m = line.match(/(\d+)%\s+more Spell Damage/i))) acc.moreSpellDmg += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased Cast Speed/i))) acc.castSpeed += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased Critical (?:Hit|Strike) Chance/i))) acc.critChance += +m[1];
+        if ((m = line.match(/\+?(\d+)%\s+(?:to|increased) Critical Damage Bonus/i))) acc.critDmg += +m[1];
+        if ((m = line.match(/Gain\s+(\d+)%\s+of Damage as Extra Lightning Damage/i))) acc.extraLight += +m[1];
+
+        // Spirit, Life, Mana, Defenses
+        if ((m = line.match(/\+(\d+)\s+to Spirit/i)) || (m = line.match(/^Spirit:\s*(\d+)/i))) acc.spirit += +m[1];
+        if ((m = line.match(/\+(\d+)\s+to maximum Life/i))) acc.life += +m[1];
+        if ((m = line.match(/\+(\d+)\s+to maximum Mana/i))) acc.mana += +m[1];
+        if ((m = line.match(/^Energy Shield:\s*(\d+)/i)) || (m = line.match(/\+(\d+)\s+to maximum Energy Shield/i))) acc.es += +m[1];
+        if ((m = line.match(/^Armour:\s*(\d+)/i)) || (m = line.match(/\+(\d+)\s+to Armour/i))) acc.armour += +m[1];
+
+        // Resistances
+        if ((m = line.match(/\+(\d+)%\s+to Fire Resistance/i))) acc.fireRes += +m[1];
+        if ((m = line.match(/\+(\d+)%\s+to Cold Resistance/i))) acc.coldRes += +m[1];
+        if ((m = line.match(/\+(\d+)%\s+to Lightning Resistance/i))) acc.lightRes += +m[1];
+        if ((m = line.match(/\+(\d+)%\s+to Chaos Resistance/i))) acc.chaosRes += +m[1];
+        if ((m = line.match(/\+(\d+)%\s+to all Elemental Resistances/i))) {
+          const v = +m[1]; acc.fireRes += v; acc.coldRes += v; acc.lightRes += v;
+        }
+
+        // Move speed, Rarity, Mana Regen
+        if ((m = line.match(/(\d+)%\s+increased Movement Speed/i))) acc.moveSpeed += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased Rarity of Items found/i))) acc.rarity += +m[1];
+        if ((m = line.match(/(\d+)%\s+increased Mana Regeneration Rate/i))) acc.manaRegen += +m[1];
+
+        // Attribute Bonuses (Single, All, Dual)
+        if ((m = line.match(/\+(\d+)\s+to all Attributes/i))) {
+          const v = +m[1]; acc.str += v; acc.dex += v; acc.int += v;
+        } else if ((m = line.match(/\+(\d+)\s+to Strength and Intelligence/i))) {
+          const v = +m[1]; acc.str += v; acc.int += v;
+        } else if ((m = line.match(/\+(\d+)\s+to Strength and Dexterity/i))) {
+          const v = +m[1]; acc.str += v; acc.dex += v;
+        } else if ((m = line.match(/\+(\d+)\s+to Dexterity and Intelligence/i))) {
+          const v = +m[1]; acc.dex += v; acc.int += v;
+        } else {
+          if ((m = line.match(/\+(\d+)\s+to Strength/i))) acc.str += +m[1];
+          if ((m = line.match(/\+(\d+)\s+to Dexterity/i))) acc.dex += +m[1];
+          if ((m = line.match(/\+(\d+)\s+to Intelligence/i))) acc.int += +m[1];
+        }
+      }
+
+      if (item.isScreamcatcher) {
+        if (!acc.moreSpellDmg) acc.moreSpellDmg = 90;
+        if (!acc.spellLevels) acc.spellLevels = 3;
+        if (!acc.int) acc.int = 30;
+        if (!acc.reqLevel) acc.reqLevel = 49;
+        if (!acc.reqInt) acc.reqInt = 87;
+      }
+
+      const slot = SLOTS.find(s => s.id === slotId);
+      const validKeys = new Set((slot.fields || []).map(f => f.key));
+      Object.entries(acc).forEach(([k, v]) => { if (validKeys.has(k) && v > 0) item[k] = v; });
+      return item;
+    }
+
+    // =========================================================================
+    // 5. SCORING, REQUIREMENTS & RIPPLE/CASCADE COMPARISON ENGINE
+    // =========================================================================
+    function scoreItem(slotId, item, screamActive) {
+      const n = (k) => Number(item?.[k]) || 0;
+      const isScream = screamActive || !!item?.isScreamcatcher;
+      let off = 0, def = 0;
+
+      // Patch 1.0 Forced Outcome: BOTH Crit Chance & Crit Damage Bonus valued
+      off += n('spellLevels') * 48 + n('spellDmg') * 0.75 + n('moreSpellDmg') * 2.1 + n('castSpeed') * 1.45;
+      off += n('critChance') * 0.75 + n('critDmg') * 0.9 + (isScream ? 0 : n('extraLight') * 1.1);
+      if (item?.lifesprigProc) off += 34;
+      if (item?.isScreamcatcher) { off += 40; def += 45; }
+
+      def += (n('life') + n('str') * 2) * 1.25 + (n('fireRes') + n('coldRes') + n('lightRes')) * 1.55 + n('chaosRes') * 1.1;
+      def += n('es') * 0.16 + n('armour') * 0.1 + n('moveSpeed') * 3.8 + n('int') * 0.55 + n('dex') * 0.25 + n('manaRegen') * 0.25 + n('rarity') * 0.25;
+
+      const sp = n('spirit');
+      if (sp > 0) {
+        const spScore = Math.min(sp, 40) * 1.8 + Math.max(0, sp - 40) * 0.2;
+        if (slotId === 'amulet') off += spScore; else def += spScore;
+      }
+
+      const slot = SLOTS.find(s => s.id === slotId);
+      const total = slot.role === 'defense' ? def * 1.25 + off * 0.65 : off * 1.25 + def * 0.65;
+      return { off: Math.round(off), def: Math.round(def), total: Math.round(total) };
+    }
+
+    function compareSlot(slotId) {
+      const cur = state.equipped[slotId] || {};
+      const fnd = state.found[slotId] || {};
+      if (!hasData(fnd)) return null;
+
+      const is2HVsCombo = slotId === 'weapon' && (!!fnd.isTwoHanded || !!fnd.isScreamcatcher) && hasData(state.equipped.focus);
+      const screamActive = !!(fnd.isScreamcatcher || state.equipped.weapon?.isScreamcatcher);
+
+      let curS = scoreItem(slotId, cur, !!cur.isScreamcatcher);
+      if (is2HVsCombo) {
+        const offS = scoreItem('focus', state.equipped.focus, false);
+        curS = { off: curS.off + offS.off, def: curS.def + offS.def, total: curS.total + offS.total };
+      }
+      const fndS = scoreItem(slotId, fnd, screamActive);
+      const offDiff = fndS.off - curS.off;
+      const defDiff = fndS.def - curS.def;
+      const totDiff = fndS.total - curS.total;
+
+      const before = computeTotals();
+      const after = computeTotals(slotId, fnd);
+
+      const curOff = is2HVsCombo ? (state.equipped.focus || {}) : {};
+      const cVal = (k) => (Number(cur[k]) || 0) + (is2HVsCombo ? (Number(curOff[k]) || 0) : 0);
+      const fVal = (k) => Number(fnd[k]) || 0;
+
+      // --- Requirements & Cascade Check ---
+      const preStr = before.strTotal - cVal('str');
+      const preDex = before.dexTotal - cVal('dex');
+      const preInt = before.intTotal - cVal('int');
+
+      const reqIssues = [];
+      const reqNotes = [];
+      let cannotEquip = false;
+
+      const hasReq = fVal('reqLevel') > 0 || fVal('reqStr') > 0 || fVal('reqDex') > 0 || fVal('reqInt') > 0;
+      const charLv = Number(state.charLevel) || 0;
+      const baseAllZero = (Number(state.baseStr) || 0) === 0 && (Number(state.baseDex) || 0) === 0 && (Number(state.baseInt) || 0) === 0;
+
+      // Level check
+      if (fVal('reqLevel') > 0) {
+        if (charLv === 0) {
+          reqNotes.push(`Requires Lv ${fVal('reqLevel')} (set your Lv above to check)`);
+        } else if (charLv < fVal('reqLevel')) {
+          cannotEquip = true;
+          reqIssues.push(`Requires Lv ${fVal('reqLevel')} (you are Lv ${charLv}, need +${fVal('reqLevel') - charLv})`);
+        }
+      }
+
+      // Attribute Pre-Equip checks
+      const checkAttrReq = (label, req, preVal, newItemBonus) => {
+        if (req <= 0) return;
+        if (preVal < req) {
+          cannotEquip = true;
+          const deficit = req - preVal;
+          let msg = `Needs ${req} ${label} to equip (pre-equip: ${preVal}, short by ${deficit})`;
+          if (preVal + newItemBonus >= req) {
+            msg += ` — needs +${deficit} before equipping`;
+          }
+          if (baseAllZero) msg += ' (set Base Str/Dex/Int in Character & bonuses above)';
+          reqIssues.push(msg);
+        }
+      };
+      checkAttrReq('Str', fVal('reqStr'), preStr, fVal('str'));
+      checkAttrReq('Dex', fVal('reqDex'), preDex, fVal('dex'));
+      checkAttrReq('Int', fVal('reqInt'), preInt, fVal('int'));
+
+      // Ripple / Cascade check against ALL OTHER equipped slots
+      const cascadeIssues = [];
+      SLOTS.forEach(s => {
+        if (s.isUtilityOnly || s.id === slotId) return;
+        if (is2HVsCombo && s.id === 'focus') return;
+        const other = state.equipped[s.id];
+        if (!hasData(other)) return;
+        if ((Number(other.reqStr) || 0) > after.strTotal && after.strTotal < before.strTotal) {
+          cascadeIssues.push(`Swapping breaks ${s.name} req (needs ${other.reqStr} Str, drops to ${after.strTotal})`);
+        }
+        if ((Number(other.reqDex) || 0) > after.dexTotal && after.dexTotal < before.dexTotal) {
+          cascadeIssues.push(`Swapping breaks ${s.name} req (needs ${other.reqDex} Dex, drops to ${after.dexTotal})`);
+        }
+        if ((Number(other.reqInt) || 0) > after.intTotal && after.intTotal < before.intTotal) {
+          cascadeIssues.push(`Swapping breaks ${s.name} req (needs ${other.reqInt} Int, drops to ${after.intTotal})`);
+        }
+      });
+
+      const allReqMet = hasReq && !cannotEquip && cascadeIssues.length === 0 && (fVal('reqLevel') === 0 || charLv > 0) && (!baseAllZero || (fVal('reqStr') === 0 && fVal('reqDex') === 0 && fVal('reqInt') === 0));
+
+      // --- Stat Diffs ---
+      const diffs = [];
+      const track = (label, delta, suffix = '') => {
+        if (delta !== 0) diffs.push({ label: `${delta > 0 ? '+' : ''}${delta}${suffix} ${label}`, pos: delta > 0 });
+      };
+      track('Spell Lv', fVal('spellLevels') - cVal('spellLevels'));
+      track('Spell Dmg', fVal('spellDmg') - cVal('spellDmg'), '%');
+      track('MORE Spell Dmg', fVal('moreSpellDmg') - cVal('moreSpellDmg'), '%');
+      track('Cast Spd', fVal('castSpeed') - cVal('castSpeed'), '%');
+      track('Crit Chance', fVal('critChance') - cVal('critChance'), '%');
+      track('Crit Dmg', fVal('critDmg') - cVal('critDmg'), '%');
+      track('Life', after.life - before.life);
+      track('ES', after.es - before.es);
+      track('Armour', after.armour - before.armour);
+      track('Fire Res', after.fireRes - before.fireRes, '%');
+      track('Cold Res', after.coldRes - before.coldRes, '%');
+      track('Light Res', after.lightRes - before.lightRes, '%');
+      track('Chaos Res', after.chaosRes - before.chaosRes, '%');
+      track('Spirit', after.spirit - before.spirit);
+      track('Str', after.strTotal - before.strTotal);
+      track('Dex', after.dexTotal - before.dexTotal);
+      track('Int', after.intTotal - before.intTotal);
+      if (slotId === 'boots') track('Move Spd', fVal('moveSpeed') - cVal('moveSpeed'), '%');
+
+      // --- Smart Build Alerts ---
+      const alerts = [];
+      const actName = state.act === 'maps' ? 'Maps' : `Act ${state.act}`;
+      if (is2HVsCombo) alerts.push({ type: 'info', text: '2H Staff compared against Weapon + Offhand combined.' });
+
+      // CoC 103 Int Threshold
+      if (before.intTotal >= 103 && after.intTotal < 103) {
+        alerts.push({ type: 'danger', text: `Int drops below 103 (${before.intTotal} → ${after.intTotal}) — breaks Cast on Critical!` });
+      } else if (before.intTotal < 103 && after.intTotal >= 103) {
+        alerts.push({ type: 'ok', text: `Int reaches ${after.intTotal}/103 — meets Cast on Critical requirement!` });
+      }
+
+      // Spirit Thresholds
+      if (before.spirit >= 130 && after.spirit < 130) {
+        alerts.push({ type: 'warn', text: `Spirit drops ${before.spirit} → ${after.spirit} (below 130 for CoC + Ravenous Swarm).` });
+      } else if (before.spirit >= 100 && after.spirit < 100) {
+        alerts.push({ type: 'danger', text: `Spirit drops ${before.spirit} → ${after.spirit} (below 100 for Cast on Critical).` });
+      }
+
+      // Resist Cap Warnings
+      [
+        { n: 'Fire Res', b: before.fireRes, a: after.fireRes },
+        { n: 'Cold Res', b: before.coldRes, a: after.coldRes },
+        { n: 'Light Res', b: before.lightRes, a: after.lightRes }
+      ].forEach(r => {
+        if (r.a < 75 && r.a < r.b) alerts.push({ type: 'danger', text: `${r.n}: ${r.b}% → ${r.a}% in ${actName} (below 75% cap).` });
+      });
+
+      if (slotId === 'focus' && fnd.allyMods) {
+        alerts.push({ type: 'warn', text: 'Sceptre "Allies in your Presence" damage mods do NOT buff your Plant spells.' });
+      }
+      if (slotId === 'boots' && fVal('moveSpeed') < 20) {
+        alerts.push({ type: 'warn', text: 'Below 20% Movement Speed — hurts boss kiting.' });
+      }
+      if (fnd.isScreamcatcher) {
+        alerts.push({ type: 'ok', text: 'Screamcatcher detected: +3 Phys Lv, MORE Spell Dmg, +30 Int, Pacify on Pin.' });
+      }
+
+      const rawVerdict = (!hasData(cur) || totDiff >= 12) ? 'UPGRADE' : (totDiff <= -12 ? 'KEEP CURRENT' : 'SIDEGRADE');
+      const verdict = (rawVerdict === 'UPGRADE' && (cannotEquip || cascadeIssues.length > 0)) ? 'UPGRADE — CANNOT EQUIP YET' : rawVerdict;
+
+      return {
+        verdict, offDiff, defDiff, diffs, alerts,
+        hasReq, allReqMet, reqIssues, reqNotes, cascadeIssues, is2HVsCombo
+      };
+    }
+
+    // =========================================================================
+    // 6. RENDERING
+    // =========================================================================
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderTopBar() {
+      document.body.classList.toggle('sites-offset', !!state.sitesOffset);
+      document.querySelectorAll('.act-btn').forEach(btn => {
+        const active = btn.dataset.act === state.act;
+        btn.className = `act-btn px-2 py-0.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+          active ? 'bg-[#d4a853]/20 text-[#d4a853]' : 'text-slate-400 hover:text-slate-200'
+        }`;
+      });
+    }
+
+    function renderVitals() {
+      const t = computeTotals();
+      const resStyle = (v) => v >= 75 ? 'text-[#34c77b] border-[#34c77b]/35 bg-[#34c77b]/10'
+        : v >= 50 ? 'text-[#fbbf24] border-[#fbbf24]/35 bg-[#fbbf24]/10'
+        : 'text-[#ef5350] border-[#ef5350]/35 bg-[#ef5350]/10';
+      const spStyle = t.spirit >= 130 ? 'text-[#34c77b] border-[#34c77b]/35 bg-[#34c77b]/10'
+        : t.spirit >= 100 ? 'text-[#4e9af1] border-[#4e9af1]/35 bg-[#4e9af1]/10'
+        : 'text-[#fbbf24] border-[#fbbf24]/35 bg-[#fbbf24]/10';
+      const intStyle = t.intTotal >= 103 ? 'text-[#34c77b] border-[#34c77b]/35 bg-[#34c77b]/10'
+        : 'text-slate-300 border-[#242d3d] bg-[#0d1015]';
+
+      const lvText = (Number(state.charLevel) || 0) > 0 ? `Lv ${state.charLevel}` : 'Lv --';
+
+      document.getElementById('vitals-pills').innerHTML = `
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold text-[#d4a853] border-[#d4a853]/35 bg-[#d4a853]/10">${lvText}</span>
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${resStyle(t.fireRes)}">Fire ${t.fireRes}%</span>
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${resStyle(t.coldRes)}">Cold ${t.coldRes}%</span>
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${resStyle(t.lightRes)}">Light ${t.lightRes}%</span>
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${spStyle}">Spirit ${t.spirit}/130</span>
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold text-slate-300 border-[#242d3d] bg-[#0d1015]">Str ${t.strTotal}</span>
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold text-slate-300 border-[#242d3d] bg-[#0d1015]">Dex ${t.dexTotal}</span>
+        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${intStyle}">Int ${t.intTotal}/103</span>
+      `;
+
+      document.getElementById('secondary-totals').innerHTML = `
+        <div class="rounded-lg bg-[#141922] border border-[#242d3d] px-2.5 py-1.5">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">Total Life</div>
+          <div class="text-xs font-bold text-[#4e9af1]">+${t.life} <span class="text-[10px] font-normal text-slate-500">(Gear+Str&times;2)</span></div>
+        </div>
+        <div class="rounded-lg bg-[#141922] border border-[#242d3d] px-2.5 py-1.5">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">Energy Shield</div>
+          <div class="text-xs font-bold text-slate-200">${t.es}</div>
+        </div>
+        <div class="rounded-lg bg-[#141922] border border-[#242d3d] px-2.5 py-1.5">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">Armour</div>
+          <div class="text-xs font-bold text-slate-200">${t.armour}</div>
+        </div>
+        <div class="rounded-lg bg-[#141922] border border-[#242d3d] px-2.5 py-1.5">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">Chaos Res</div>
+          <div class="text-xs font-bold text-slate-200">${t.chaosRes}%</div>
+        </div>
+        <div class="rounded-lg bg-[#141922] border border-[#242d3d] px-2.5 py-1.5">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">Item Rarity</div>
+          <div class="text-xs font-bold text-[#d4a853]">${t.rarity}%</div>
+        </div>
+        <div class="rounded-lg bg-[#141922] border border-[#242d3d] px-2.5 py-1.5">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">Move Speed</div>
+          <div class="text-xs font-bold text-slate-200">${t.moveSpeed}%</div>
+        </div>
+      `;
+
+      // Sync inputs without losing focus
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = val > 0 ? val : '';
+      };
+      setVal('inp-char-level', state.charLevel);
+      setVal('inp-base-str', state.baseStr);
+      setVal('inp-base-dex', state.baseDex);
+      setVal('inp-base-int', state.baseInt);
+
+      const activeBonuses = Object.values(state.bonuses).filter(Boolean).length;
+      document.getElementById('bonuses-count').textContent = `(${activeBonuses} active)`;
+      document.querySelectorAll('.bonus-chk').forEach(c => { c.checked = !!state.bonuses[c.dataset.bonus]; });
+    }
+
+    function renderPaperDoll() {
+      const grid = document.getElementById('paperdoll-grid');
+      grid.innerHTML = '';
+      const t = computeTotals();
+
+      SLOTS.forEach(slot => {
+        const selected = slot.id === state.selectedSlotId;
+        const eq = state.equipped[slot.id];
+        const eqHas = hasData(eq);
+        const disabledOffhand = slot.id === 'focus' && t.is2H;
+        const failsReq = !slot.isUtilityOnly && !disabledOffhand && equippedSlotFailsReq(slot.id, t);
+
+        const accent = slot.role === 'offense' ? 'border-t-2 border-t-[#d4a853]'
+          : slot.role === 'defense' ? 'border-t-2 border-t-[#4e9af1]'
+          : 'border-t-2 border-t-[#34c77b]';
+        const selRing = selected ? 'ring-1 ring-slate-200/75 bg-[#1c2331] border-slate-400/50' : '';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.cssText = slot.gridStyle;
+        btn.title = `${slot.name}: ${slot.lookFor}`;
+        btn.className = `slot-tile ${accent} ${selRing} rounded-lg px-1.5 py-1 text-left flex flex-col justify-between overflow-hidden cursor-pointer relative ${disabledOffhand ? 'opacity-50' : ''}`;
+
+        const shortTag = eq?.name ? eq.name.split(' ')[0] : (eqHas ? 'Equipped' : '');
+
+        if (slot.size === 'charms') {
+          btn.innerHTML = `
+            <span class="text-[10.5px] font-semibold text-slate-400 leading-[1.1]">Charms</span>
+            <div class="grid grid-cols-3 gap-1 mt-0.5 flex-1">
+              <div class="rounded bg-[#0d1015] border border-[#242d3d] flex items-center justify-center text-[10px] text-slate-400">1</div>
+              <div class="rounded bg-[#0d1015] border border-[#242d3d] flex items-center justify-center text-[10px] text-slate-400">2</div>
+              <div class="rounded bg-[#0d1015] border border-[#242d3d] flex items-center justify-center text-[10px] text-slate-400">3</div>
+            </div>
+          `;
+        } else {
+          btn.innerHTML = `
+            <div class="flex items-start justify-between gap-0.5">
+              <span class="text-[10.5px] font-semibold text-slate-300 leading-[1.15] whitespace-normal break-words">${slot.name}</span>
+              ${slot.weaponSet ? '<span class="text-[9px] text-slate-500 font-semibold shrink-0 leading-none">I|II</span>' : ''}
+            </div>
+            <div class="flex items-center justify-between gap-1 mt-auto">
+              ${eqHas
+                ? `<div class="flex items-center gap-1 min-w-0">
+                     <span class="w-1.5 h-1.5 rounded-full bg-[#34c77b] shrink-0"></span>
+                     <span class="text-[10px] font-medium text-slate-200 truncate">${esc(shortTag)}</span>
+                   </div>`
+                : `<span class="text-[10px] text-slate-600 leading-none">—</span>`
+              }
+              ${failsReq ? '<span title="Requirements not met!" class="px-1 rounded bg-[#ef5350]/25 text-[#ef5350] border border-[#ef5350]/50 text-[9px] font-bold leading-tight shrink-0">!</span>' : ''}
+            </div>
+            ${disabledOffhand ? '<div class="absolute inset-0 bg-[#0d1015]/75 flex items-center justify-center text-[10px] font-semibold text-[#d4a853]">2H Staff</div>' : ''}
+          `;
+        }
+
+        btn.addEventListener('click', () => {
+          state.selectedSlotId = slot.id;
+          saveState();
+          renderPaperDoll();
+          renderInspector();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderInspector() {
+      const slot = SLOTS.find(s => s.id === state.selectedSlotId);
+      document.getElementById('slot-title').textContent = slot.name;
+      document.getElementById('slot-look-for').textContent = slot.lookFor;
+
+      const badge = document.getElementById('slot-role-badge');
+      badge.textContent = slot.badge;
+      badge.className = `text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
+        slot.role === 'offense' ? 'text-[#d4a853] border-[#d4a853]/40 bg-[#d4a853]/10'
+        : slot.role === 'defense' ? 'text-[#4e9af1] border-[#4e9af1]/40 bg-[#4e9af1]/10'
+        : 'text-[#34c77b] border-[#34c77b]/40 bg-[#34c77b]/10'
+      }`;
+
+      const utilView = document.getElementById('utility-slot-view');
+      const gearView = document.getElementById('gear-slot-view');
+      if (slot.isUtilityOnly) {
+        utilView.classList.remove('hidden'); utilView.classList.add('flex');
+        gearView.classList.add('hidden');
+        document.getElementById('utility-slot-tips').innerHTML = slot.tips.map(t =>
+          `<div class="rounded-lg bg-[#0d1015] border border-[#242d3d] p-2.5 leading-relaxed">${esc(t)}</div>`
+        ).join('');
+        return;
+      }
+
+      utilView.classList.add('hidden'); utilView.classList.remove('flex');
+      gearView.classList.remove('hidden');
+
+      const eq = state.equipped[slot.id];
+      const eqSummary = document.getElementById('acc-equipped-summary');
+      if (hasData(eq)) {
+        eqSummary.innerHTML = `<span class="text-slate-400">Equipped:</span> <span class="text-[#34c77b] font-semibold">${esc(eq.name || 'Saved Item')}</span>`;
+      } else {
+        eqSummary.innerHTML = `<span class="text-slate-400">Equipped: Empty — click to add</span>`;
+      }
+
+      document.getElementById('slot-tips-list').innerHTML = slot.tips.map(t => `<li>${esc(t)}</li>`).join('');
+      renderManualFields(slot);
+      renderVerdict(slot.id);
+    }
+
+    function renderManualFields(slot) {
+      document.querySelectorAll('.manual-target-btn').forEach(btn => {
+        const active = btn.dataset.manualTarget === state.manualTarget;
+        btn.className = `manual-target-btn px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
+          active ? 'bg-[#242d3d] text-slate-100' : 'text-slate-400 hover:text-slate-200'
+        }`;
+      });
+
+      const bucket = state.manualTarget;
+      if (!state[bucket][slot.id]) state[bucket][slot.id] = {};
+      const item = state[bucket][slot.id];
+      const box = document.getElementById('manual-fields-container');
+      box.innerHTML = '';
+
+      slot.fields.forEach(f => {
+        if (f.type === 'checkbox') {
+          const lbl = document.createElement('label');
+          lbl.className = 'flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-0.5 select-none';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = !!item[f.key];
+          chk.className = 'accent-[#d4a853] w-3.5 h-3.5 cursor-pointer';
+          chk.addEventListener('change', () => {
+            item[f.key] = chk.checked;
+            if (f.key === 'isScreamcatcher' && chk.checked && slot.id === 'weapon') {
+              item.isTwoHanded = true;
+              if (!item.moreSpellDmg) item.moreSpellDmg = 90;
+              if (!item.spellLevels) item.spellLevels = 3;
+              if (!item.int) item.int = 30;
+              if (!item.reqLevel) item.reqLevel = 49;
+              if (!item.reqInt) item.reqInt = 87;
+            }
+            saveState(); renderAllMain();
+          });
+          lbl.appendChild(chk); lbl.appendChild(document.createTextNode(f.label));
+          box.appendChild(lbl);
+        } else if (f.type === 'text') {
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.value = item[f.key] || '';
+          inp.placeholder = f.label;
+          inp.className = 'w-full rounded-md bg-[#141922] border border-[#242d3d] px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-[#4e9af1] focus:outline-none mb-1';
+          inp.addEventListener('input', () => { item[f.key] = inp.value; saveState(); renderPaperDoll(); });
+          box.appendChild(inp);
+        } else {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2';
+          row.innerHTML = `<span class="text-xs text-slate-400">${f.label}</span>`;
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.value = item[f.key] ?? '';
+          inp.placeholder = '0';
+          inp.className = 'w-20 rounded-md bg-[#141922] border border-[#242d3d] px-2 py-1 text-right text-xs text-slate-200 placeholder-slate-600 focus:border-[#4e9af1] focus:outline-none';
+          inp.addEventListener('input', () => {
+            const v = inp.value === '' ? '' : Number(inp.value);
+            if (v === '' || isNaN(v)) delete item[f.key]; else item[f.key] = v;
+            saveState(); renderVitals(); renderPaperDoll(); renderVerdict(slot.id);
+          });
+          row.appendChild(inp);
+          box.appendChild(row);
+        }
+      });
+    }
+
+    function renderVerdict(slotId) {
+      const card = document.getElementById('verdict-card');
+      const res = compareSlot(slotId);
+      if (!res) {
+        card.classList.add('hidden'); card.classList.remove('flex');
+        return;
+      }
+      card.classList.remove('hidden'); card.classList.add('flex');
+
+      const vStyle = res.verdict === 'UPGRADE'
+        ? 'text-[#34c77b] border-[#34c77b]/45 bg-[#34c77b]/15'
+        : res.verdict === 'UPGRADE — CANNOT EQUIP YET'
+        ? 'text-[#fbbf24] border-[#ef5350]/60 bg-[#ef5350]/15'
+        : res.verdict === 'SIDEGRADE'
+        ? 'text-[#fbbf24] border-[#fbbf24]/45 bg-[#fbbf24]/15'
+        : 'text-[#ef5350] border-[#ef5350]/45 bg-[#ef5350]/15';
+
+      const pillFmt = (label, v) => {
+        const cls = v > 0 ? 'text-[#34c77b] bg-[#34c77b]/10 border-[#34c77b]/30'
+          : v < 0 ? 'text-[#ef5350] bg-[#ef5350]/10 border-[#ef5350]/30'
+          : 'text-slate-400 bg-[#141922] border-[#242d3d]';
+        return `<span class="px-2 py-0.5 rounded text-[10.5px] font-semibold border ${cls}">${label} ${v > 0 ? '+' : ''}${v}</span>`;
+      };
+
+      let reqHtml = '';
+      if (res.reqIssues.length || res.cascadeIssues.length || res.reqNotes.length || res.allReqMet) {
+        reqHtml = `<div class="flex flex-col gap-1">`;
+        if (res.allReqMet) {
+          reqHtml += `<div class="text-[11px] font-semibold px-2.5 py-1 rounded-md border text-[#34c77b] bg-[#34c77b]/10 border-[#34c77b]/35">All Requirements Met (Lv / Str / Dex / Int)</div>`;
+        }
+        res.reqIssues.forEach(msg => {
+          reqHtml += `<div class="text-[11px] leading-snug px-2.5 py-1 rounded-md border text-[#ef5350] bg-[#ef5350]/10 border-[#ef5350]/40">${esc(msg)}</div>`;
+        });
+        res.cascadeIssues.forEach(msg => {
+          reqHtml += `<div class="text-[11px] leading-snug px-2.5 py-1 rounded-md border text-[#ef5350] bg-[#ef5350]/15 border-[#ef5350]/50 font-medium">${esc(msg)}</div>`;
+        });
+        res.reqNotes.forEach(msg => {
+          reqHtml += `<div class="text-[11px] leading-snug px-2.5 py-1 rounded-md border text-[#fbbf24] bg-[#fbbf24]/10 border-[#fbbf24]/35">${esc(msg)}</div>`;
+        });
+        reqHtml += `</div>`;
+      }
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="px-2.5 py-1 rounded-md border text-[11px] font-bold tracking-wide ${vStyle}">${res.verdict}</span>
+          <button id="btn-equip-found" type="button" class="px-2.5 py-1 rounded-md bg-[#34c77b]/20 hover:bg-[#34c77b]/30 text-[#34c77b] border border-[#34c77b]/40 text-xs font-semibold transition-colors cursor-pointer">
+            Equip Found Item
+          </button>
+        </div>
+
+        ${reqHtml}
+
+        <div class="flex flex-wrap gap-1.5">
+          ${pillFmt('Defense', res.defDiff)}
+          ${pillFmt('Offense', res.offDiff)}
+        </div>
+
+        ${res.diffs.length ? `
+          <div class="flex flex-wrap gap-1">
+            ${res.diffs.map(d => `<span class="px-2 py-0.5 rounded text-[10.5px] font-medium border ${
+              d.pos ? 'text-[#34c77b] border-[#34c77b]/30 bg-[#34c77b]/10' : 'text-[#ef5350] border-[#ef5350]/30 bg-[#ef5350]/10'
+            }">${esc(d.label)}</span>`).join('')}
+          </div>
+        ` : '<div class="text-xs text-slate-400">No stat differences detected.</div>'}
+
+        ${res.alerts.length ? `
+          <div class="flex flex-col gap-1">
+            ${res.alerts.map(a => {
+              const cls = a.type === 'danger' ? 'text-[#ef5350] bg-[#ef5350]/10 border-[#ef5350]/35'
+                : a.type === 'warn' ? 'text-[#fbbf24] bg-[#fbbf24]/10 border-[#fbbf24]/35'
+                : a.type === 'ok' ? 'text-[#34c77b] bg-[#34c77b]/10 border-[#34c77b]/35'
+                : 'text-[#4e9af1] bg-[#4e9af1]/10 border-[#4e9af1]/35';
+              return `<div class="text-[11px] leading-snug px-2.5 py-1 rounded-md border ${cls}">${esc(a.text)}</div>`;
+            }).join('')}
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('btn-equip-found').addEventListener('click', () => {
+        const newItem = JSON.parse(JSON.stringify(state.found[slotId]));
+        state.equipped[slotId] = newItem;
+        if (slotId === 'weapon' && (newItem.isTwoHanded || newItem.isScreamcatcher)) {
+          state.equipped.focus = {};
+        }
+        state.found[slotId] = {};
+        document.getElementById('found-paste-input').value = '';
+        saveState();
+        renderAllMain();
+        showToast('Equipped item saved!');
+      });
+    }
+
+    function renderAllMain() {
+      renderTopBar();
+      renderVitals();
+      renderPaperDoll();
+      renderInspector();
+    }
+
+    // =========================================================================
+    // 7. SLIDE-OVER DRAWERS
+    // =========================================================================
+    function openDrawer(name) {
+      activeDrawer = name;
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+      requestAnimationFrame(() => document.getElementById('drawer-panel').classList.add('open'));
+      renderDrawer();
+    }
+
+    function closeDrawer() {
+      activeDrawer = null;
+      document.getElementById('drawer-panel').classList.remove('open');
+      setTimeout(() => { if (!activeDrawer) document.getElementById('drawer-backdrop').classList.add('hidden'); }, 180);
+    }
+
+    function makeAccordion(title, bodyHtml, startOpen = false) {
+      const wrap = document.createElement('div');
+      wrap.className = 'rounded-xl bg-[#141922] border border-[#242d3d] overflow-hidden';
+      wrap.innerHTML = `
+        <button type="button" class="acc-head w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#1a212e] transition-colors cursor-pointer">
+          <span class="text-xs font-semibold text-slate-200">${title}</span>
+          <svg class="acc-chev w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${startOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        <div class="acc-body ${startOpen ? 'flex' : 'hidden'} border-t border-[#242d3d] p-3 flex-col gap-2 text-xs text-slate-300">
+          ${bodyHtml}
+        </div>
+      `;
+      const head = wrap.querySelector('.acc-head');
+      const body = wrap.querySelector('.acc-body');
+      const chev = wrap.querySelector('.acc-chev');
+      head.addEventListener('click', () => {
+        const open = !body.classList.contains('hidden');
+        body.classList.toggle('hidden', open);
+        body.classList.toggle('flex', !open);
+        chev.classList.toggle('rotate-180', !open);
+      });
+      return wrap;
+    }
+
+    function renderDrawer() {
+      const titleEl = document.getElementById('drawer-title');
+      const content = document.getElementById('drawer-content');
+      content.innerHTML = '';
+
+      if (activeDrawer === 'spells') {
+        titleEl.textContent = 'Spells & Rotation';
+        const stage = SPELL_STAGES[state.spellStage] || SPELL_STAGES.manual;
+
+        const pills = document.createElement('div');
+        pills.className = 'inline-flex flex-wrap rounded-lg bg-[#0d1015] p-0.5 border border-[#242d3d] gap-0.5';
+        Object.entries(SPELL_STAGES).forEach(([k, v]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = v.label;
+          b.className = `px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${k === state.spellStage ? 'bg-[#d4a853]/20 text-[#d4a853]' : 'text-slate-400 hover:text-slate-200'}`;
+          b.addEventListener('click', () => { state.spellStage = k; saveState(); renderDrawer(); });
+          pills.appendChild(b);
+        });
+        content.appendChild(pills);
+
+        const rotCard = document.createElement('div');
+        rotCard.className = 'rounded-xl bg-[#141922] border border-[#242d3d] p-3 flex flex-col gap-2 text-xs';
+        rotCard.innerHTML = `
+          <div class="font-semibold text-[#d4a853]">Active Hotbar &amp; 3:1 Boss Rotation</div>
+          <div class="text-slate-200 font-medium">${esc(stage.hotbar)}</div>
+          <p class="text-slate-400 leading-relaxed">
+            <strong class="text-slate-200">Clear:</strong> Cast Entangle.
+            <strong class="text-slate-200">Bosses:</strong> Vulnerability &rarr; <strong class="text-[#fbbf24]">3 Entangle : 1 Thrashing Vines</strong> (do NOT spam Thrashing Vines).
+          </p>
+          <p class="text-[11px] text-slate-400 leading-relaxed pt-1 border-t border-[#242d3d]">
+            <strong class="text-slate-200">Tech:</strong> Keep a <strong>Chiming Staff</strong> on Weapon Set II for Sigil of Power on bosses. <strong>The Hooded One</strong> can Reshape any gem back into an Uncut Gem for Gold.
+          </p>
+        `;
+        content.appendChild(rotCard);
+
+        stage.skills.forEach(sk => {
+          const body = `
+            <div class="flex flex-wrap gap-1.5">
+              ${sk.supports.map(s => `<span class="px-2 py-0.5 rounded bg-[#0d1015] border border-[#242d3d] text-[11px] text-slate-200">${esc(s)}</span>`).join('')}
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed pt-1">${esc(sk.note)}</p>
+          `;
+          content.appendChild(makeAccordion(`${esc(sk.name)} <span class="text-[10px] text-slate-500 ml-1">${esc(sk.tag)}</span>`, body, false));
+        });
+      }
+
+      else if (activeDrawer === 'passives') {
+        titleEl.textContent = 'Passive Tree & Ascendancy';
+        const buildChecklist = (items) => items.map(it => {
+          const chk = !!state.checks[it.id];
+          return `
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-[#0d1015] border border-[#242d3d] cursor-pointer select-none">
+              <input type="checkbox" data-chk="${it.id}" ${chk ? 'checked' : ''} class="drawer-chk accent-[#34c77b] w-3.5 h-3.5 mt-0.5 shrink-0 cursor-pointer" />
+              <div class="flex flex-col gap-0.5">
+                <span class="font-semibold ${chk ? 'line-through text-slate-500' : 'text-slate-200'}">${esc(it.title)}</span>
+                <span class="text-[11px] text-slate-400 leading-snug">${esc(it.desc)}</span>
+              </div>
+            </label>
+          `;
+        }).join('');
+
+        content.appendChild(makeAccordion('1. Oracle Ascendancy Order', buildChecklist(PASSIVE_CHECKLISTS.ascendancy), true));
+        content.appendChild(makeAccordion('2. 4-Stage Passive Tree Roadmap', buildChecklist(PASSIVE_CHECKLISTS.philosophy), true));
+      }
+
+      else if (activeDrawer === 'actguide') {
+        titleEl.textContent = 'Act 5 & Act 6 Guide';
+        const buildChecklist = (items) => items.map(it => {
+          const chk = !!state.checks[it.id];
+          return `
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-[#0d1015] border border-[#242d3d] cursor-pointer select-none">
+              <input type="checkbox" data-chk="${it.id}" ${chk ? 'checked' : ''} class="drawer-chk accent-[#34c77b] w-3.5 h-3.5 mt-0.5 shrink-0 cursor-pointer" />
+              <div class="flex flex-col gap-0.5">
+                <span class="font-semibold ${chk ? 'line-through text-slate-500' : 'text-slate-200'}">${esc(it.title)}</span>
+                <span class="text-[11px] text-slate-400 leading-snug">${esc(it.desc)}</span>
+              </div>
+            </label>
+          `;
+        }).join('');
+
+        const a5Note = `<div class="text-[11px] text-[#fbbf24] bg-[#fbbf24]/10 border border-[#fbbf24]/30 rounded-md px-2.5 py-1.5">Act 5 applies -40% Elemental Resistance penalty.</div>`;
+        const a6Note = `<div class="text-[11px] text-[#ef5350] bg-[#ef5350]/10 border border-[#ef5350]/30 rounded-md px-2.5 py-1.5">Act 6 applies -50% Elemental Resistance penalty. Cap all 3 Elemental Resists before Oriana &amp; The Beast.</div>`;
+        const a4Ref = `
+          <ul class="list-disc pl-4 space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
+            <li>Farm <strong>Lv 52–53 zones only</strong>: Ngakanu (Lv 53), Heart of the Tribe (Lv 53), Arastas / The Excavation (Lv 52) so Roaring Staff / Screamcatcher (Lv 49+) can drop.</li>
+            <li><strong>Torvian (Arastas):</strong> Bait his Rock Toss boulder into the 3 glowing priest platforms to drop his buffs; kite his ~25% HP fire beam.</li>
+            <li>Stash white <strong>Roaring Staves</strong> + disenchant junk Uniques at <strong>Rog</strong> for Chance Shards.</li>
+          </ul>
+        `;
+
+        content.appendChild(makeAccordion('Act 5 Missables & Permanent Rewards', buildChecklist(GUIDE_CHECKLISTS.act5) + a5Note, true));
+        content.appendChild(makeAccordion('Act 6 Boss Prep & Rewards', buildChecklist(GUIDE_CHECKLISTS.act6) + a6Note, false));
+        content.appendChild(makeAccordion('Act 4 Lv 52–53 Solo Farming', a4Ref, false));
+      }
+
+      else if (activeDrawer === 'tools') {
+        titleEl.textContent = 'Tools & Save Backup';
+        const box = document.createElement('div');
+        box.className = 'flex flex-col gap-3';
+        box.innerHTML = `
+          <label class="flex items-center justify-between gap-2 rounded-xl bg-[#141922] border border-[#242d3d] px-3 py-2.5 cursor-pointer select-none">
+            <div class="flex flex-col">
+              <span class="text-xs font-semibold text-slate-200">Google Sites Top Bar Offset (60px)</span>
+              <span class="text-[11px] text-slate-400">Uncheck once you remove Google Sites' white header</span>
+            </div>
+            <input id="tool-sites-offset" type="checkbox" ${state.sitesOffset ? 'checked' : ''} class="accent-[#d4a853] w-4 h-4 cursor-pointer" />
+          </label>
+          <div class="rounded-xl bg-[#141922] border border-[#242d3d] p-3 flex flex-col gap-2">
+            <button id="tool-copy-regex" type="button" class="w-full py-2 px-3 rounded-lg bg-[#34c77b]/15 hover:bg-[#34c77b]/25 text-[#34c77b] border border-[#34c77b]/40 text-xs font-semibold cursor-pointer text-left">
+              Copy Vendor Regex (Rog / Tujen Shops)
+            </button>
+            <input id="tool-regex-readonly" type="text" readonly class="w-full rounded-md bg-[#0d1015] border border-[#242d3d] px-2 py-1 text-[10px] font-mono text-slate-400 focus:outline-none" />
+          </div>
+          <button id="tool-load-weapons" type="button" class="w-full py-2.5 px-3 rounded-lg bg-[#d4a853]/15 hover:bg-[#d4a853]/25 text-[#d4a853] border border-[#d4a853]/40 text-xs font-semibold cursor-pointer text-left">
+            Load Lifesprig + Fate Spell
+          </button>
+          <div class="rounded-xl bg-[#141922] border border-[#242d3d] p-3 flex flex-col gap-2">
+            <div class="text-xs font-semibold text-slate-200">Export / Import Save Code</div>
+            <textarea id="tool-save-json" rows="4" class="w-full rounded-lg bg-[#0d1015] border border-[#242d3d] p-2 text-[11px] font-mono text-slate-300 focus:border-[#4e9af1] focus:outline-none"></textarea>
+            <div class="flex gap-2">
+              <button id="tool-copy-save" type="button" class="flex-1 py-1.5 rounded-lg bg-[#1c2331] hover:bg-[#263042] text-slate-200 border border-[#2f3b52] text-xs font-medium cursor-pointer">Copy Save Code</button>
+              <button id="tool-import-save" type="button" class="flex-1 py-1.5 rounded-lg bg-[#4e9af1]/20 hover:bg-[#4e9af1]/30 text-[#4e9af1] border border-[#4e9af1]/40 text-xs font-semibold cursor-pointer">Import &amp; Restore</button>
+            </div>
+          </div>
+          <button id="tool-reset-all" type="button" class="w-full py-2 px-3 rounded-lg bg-[#141922] hover:bg-[#ef5350]/15 text-slate-400 hover:text-[#ef5350] border border-[#242d3d] hover:border-[#ef5350]/40 text-xs font-medium cursor-pointer">
+            Reset All Data
+          </button>
+        `;
+        content.appendChild(box);
+
+        const jsonBox = box.querySelector('#tool-save-json');
+        jsonBox.value = JSON.stringify(state);
+        box.querySelector('#tool-regex-readonly').value = VENDOR_REGEX;
+
+        box.querySelector('#tool-sites-offset').addEventListener('change', (e) => {
+          state.sitesOffset = e.target.checked;
+          saveState();
+          renderTopBar();
+          showToast(state.sitesOffset ? 'Google Sites 60px offset ON' : 'Google Sites 60px offset OFF');
+        });
+
+        box.querySelector('#tool-copy-regex').addEventListener('click', () => {
+          copyText(VENDOR_REGEX);
+          showToast('Vendor Regex copied!');
+        });
+
+        box.querySelector('#tool-load-weapons').addEventListener('click', () => {
+          state.equipped.weapon = {
+            name: 'Lifesprig (Attuned Wand)',
+            isTwoHanded: false,
+            spellLevels: 3,
+            spellDmg: 25,
+            castSpeed: 8,
+            mana: 12,
+            lifesprigProc: true
+          };
+          state.equipped.focus = {
+            name: 'Fate Spell (Rattling Sceptre)',
+            spirit: 112,
+            mana: 18,
+            manaRegen: 46,
+            allyMods: true
+          };
+          saveState();
+          renderAllMain();
+          jsonBox.value = JSON.stringify(state);
+          showToast('Loaded Lifesprig + Fate Spell!');
+        });
+
+        box.querySelector('#tool-copy-save').addEventListener('click', () => {
+          copyText(jsonBox.value);
+          showToast('Save code copied!');
+        });
+
+        box.querySelector('#tool-import-save').addEventListener('click', () => {
+          try {
+            const parsed = JSON.parse(jsonBox.value);
+            if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+            state = {
+              ...createEmptyState(),
+              ...parsed,
+              bonuses: { ...createEmptyState().bonuses, ...(parsed.bonuses || {}) }
+            };
+            saveState();
+            renderAllMain();
+            showToast('Save restored!');
+          } catch (e) {
+            showToast('Invalid save code.');
+          }
+        });
+
+        let resetArmed = false;
+        const resetBtn = box.querySelector('#tool-reset-all');
+        resetBtn.addEventListener('click', () => {
+          if (!resetArmed) {
+            resetArmed = true;
+            resetBtn.textContent = 'Click again to confirm full reset';
+            setTimeout(() => { resetArmed = false; resetBtn.textContent = 'Reset All Data'; }, 3000);
+            return;
+          }
+          state = createEmptyState();
+          saveState();
+          renderAllMain();
+          jsonBox.value = JSON.stringify(state);
+          resetArmed = false;
+          resetBtn.textContent = 'Reset All Data';
+          showToast('All data cleared.');
+        });
+      }
+
+      content.querySelectorAll('.drawer-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          state.checks[chk.dataset.chk] = chk.checked;
+          saveState();
+          renderDrawer();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. HELPERS & EVENT LISTENERS
+    // =========================================================================
+    function copyText(str) {
+      const helper = document.getElementById('clipboard-helper');
+      helper.value = str;
+      helper.select();
+      helper.setSelectionRange(0, 99999);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(str).catch(() => {});
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0'); t.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.classList.remove('opacity-100'); t.classList.add('opacity-0'); }, 2000);
+    }
+
+    function wireAccordion(btnId, bodyId, chevId, key) {
+      document.getElementById(btnId).addEventListener('click', () => {
+        accState[key] = !accState[key];
+        const body = document.getElementById(bodyId);
+        body.classList.toggle('hidden', !accState[key]);
+        body.classList.toggle('flex', accState[key]);
+        document.getElementById(chevId).classList.toggle('rotate-180', accState[key]);
+        document.getElementById(btnId).setAttribute('aria-expanded', String(accState[key]));
+      });
+    }
+
+    // Top Bar Act Selector
+    document.querySelectorAll('.act-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.act = btn.dataset.act;
+        saveState();
+        renderAllMain();
+      });
+    });
+
+    // Drawers
+    document.querySelectorAll('.drawer-trigger').forEach(btn => {
+      btn.addEventListener('click', () => openDrawer(btn.dataset.drawer));
+    });
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && activeDrawer) closeDrawer(); });
+
+    // Vitals Panel Toggle
+    document.getElementById('btn-toggle-vitals').addEventListener('click', () => {
+      vitalsOpen = !vitalsOpen;
+      const body = document.getElementById('vitals-expanded');
+      body.classList.toggle('hidden', !vitalsOpen);
+      body.classList.toggle('flex', vitalsOpen);
+      document.getElementById('vitals-chevron').classList.toggle('rotate-180', vitalsOpen);
+      document.getElementById('btn-toggle-vitals').setAttribute('aria-expanded', String(vitalsOpen));
+    });
+
+    // Character Level & Base Attribute Inputs
+    const bindNumInput = (id, key) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        const v = Math.max(0, Number(e.target.value) || 0);
+        state[key] = v;
+        saveState();
+        renderVitals();
+        renderPaperDoll();
+        renderVerdict(state.selectedSlotId);
+      });
+    };
+    bindNumInput('inp-char-level', 'charLevel');
+    bindNumInput('inp-base-str', 'baseStr');
+    bindNumInput('inp-base-dex', 'baseDex');
+    bindNumInput('inp-base-int', 'baseInt');
+
+    // Sync from In-Game Sheet (C) -> Auto-Calc Base
+    document.getElementById('btn-auto-calc-base').addEventListener('click', () => {
+      const t = computeTotals();
+      const sStr = Number(document.getElementById('inp-sheet-str').value);
+      const sDex = Number(document.getElementById('inp-sheet-dex').value);
+      const sInt = Number(document.getElementById('inp-sheet-int').value);
+      if (!isNaN(sStr) && document.getElementById('inp-sheet-str').value !== '') state.baseStr = Math.max(0, sStr - t.gearStr);
+      if (!isNaN(sDex) && document.getElementById('inp-sheet-dex').value !== '') state.baseDex = Math.max(0, sDex - t.gearDex);
+      if (!isNaN(sInt) && document.getElementById('inp-sheet-int').value !== '') state.baseInt = Math.max(0, sInt - t.gearInt);
+      saveState();
+      renderAllMain();
+      showToast('Base attributes synced from Sheet!');
+    });
+
+    // Campaign Bonuses
+    document.querySelectorAll('.bonus-chk').forEach(chk => {
+      chk.addEventListener('change', () => {
+        state.bonuses[chk.dataset.bonus] = chk.checked;
+        saveState();
+        renderVitals();
+        renderVerdict(state.selectedSlotId);
+      });
+    });
+
+    // Right Column Accordions
+    wireAccordion('acc-equipped-btn', 'acc-equipped-body', 'acc-equipped-chev', 'equipped');
+    wireAccordion('acc-manual-btn', 'acc-manual-body', 'acc-manual-chev', 'manual');
+    wireAccordion('acc-tips-btn', 'acc-tips-body', 'acc-tips-chev', 'tips');
+
+    // Paste Handlers
+    const foundInput = document.getElementById('found-paste-input');
+    foundInput.addEventListener('paste', () => {
+      setTimeout(() => {
+        const parsed = parsePoE2Tooltip(foundInput.value, state.selectedSlotId);
+        if (parsed) {
+          state.found[state.selectedSlotId] = parsed;
+          saveState();
+          renderInspector();
+          showToast('Found item parsed!');
+        }
+      }, 10);
+    });
+
+    const eqInput = document.getElementById('equipped-paste-input');
+    eqInput.addEventListener('paste', () => {
+      setTimeout(() => {
+        const parsed = parsePoE2Tooltip(eqInput.value, state.selectedSlotId);
+        if (parsed) {
+          state.equipped[state.selectedSlotId] = parsed;
+          eqInput.value = '';
+          saveState();
+          renderAllMain();
+          showToast('Equipped item saved!');
+        }
+      }, 10);
+    });
+
+    document.getElementById('btn-clear-found').addEventListener('click', () => {
+      state.found[state.selectedSlotId] = {};
+      foundInput.value = '';
+      saveState();
+      renderInspector();
+    });
+
+    document.getElementById('btn-clear-equipped').addEventListener('click', () => {
+      state.equipped[state.selectedSlotId] = {};
+      eqInput.value = '';
+      saveState();
+      renderAllMain();
+      showToast('Equipped slot cleared.');
+    });
+
+    document.querySelectorAll('.manual-target-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.manualTarget = btn.dataset.manualTarget;
+        renderManualFields(SLOTS.find(s => s.id === state.selectedSlotId));
+      });
+    });
+
+    // Boot
+    loadState();
+    renderAllMain();
+  </script>
+</body>
+</html>
