@@ -25,7 +25,7 @@
     .poe2-grid {
       display: grid;
       grid-template-columns: repeat(8, minmax(0, 1fr));
-      grid-template-rows: repeat(7, 48px);
+      grid-template-rows: repeat(7, 50px);
       gap: 5px;
       width: 100%;
       min-width: 450px;
@@ -33,11 +33,17 @@
     .slot-tile {
       background-color: #141922;
       border: 1px solid #242d3d;
-      transition: border-color 140ms ease, background-color 140ms ease;
+      transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
     }
     .slot-tile:hover {
       background-color: #1a212e;
       border-color: #364359;
+    }
+    .clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .drawer-panel {
       transform: translateX(100%);
@@ -279,6 +285,14 @@
               </svg>
             </button>
             <div id="acc-equipped-body" class="hidden border-t border-[#242d3d] p-2.5 flex-col gap-2">
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="equipped-name-input"
+                  type="text"
+                  placeholder="Item Name (auto-filled on paste, or type manually)"
+                  class="flex-1 rounded-md bg-[#141922] border border-[#242d3d] focus:border-[#4e9af1] focus:outline-none px-2 py-1 text-xs text-slate-200 placeholder-slate-500"
+                />
+              </div>
               <textarea
                 id="equipped-paste-input"
                 rows="3"
@@ -897,17 +911,34 @@
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const item = {};
 
+      const classLine = lines.find(l => /^Item Class:/i.test(l));
+      if (classLine) item.itemClass = classLine.replace(/^Item Class:\s*/i, '').trim();
+
       const rarityIdx = lines.findIndex(l => /^Rarity:/i.test(l));
-      if (rarityIdx >= 0 && lines[rarityIdx + 1]) item.name = lines[rarityIdx + 1];
-      else if (lines[0] && !lines[0].includes(':') && lines[0].length < 48) item.name = lines[0];
+      if (rarityIdx >= 0) {
+        const rMatch = lines[rarityIdx].match(/^Rarity:\s*(Unique|Rare|Magic|Normal)/i);
+        if (rMatch) item.itemRarity = rMatch[1].toLowerCase();
+        if (lines[rarityIdx + 1] && !/^----/.test(lines[rarityIdx + 1])) {
+          item.name = lines[rarityIdx + 1];
+        }
+        if (lines[rarityIdx + 2] && !/^----/.test(lines[rarityIdx + 2]) && !lines[rarityIdx + 2].includes(':')) {
+          item.baseType = lines[rarityIdx + 2];
+        }
+      } else if (lines[0] && !lines[0].includes(':') && lines[0].length < 48) {
+        item.name = lines[0];
+      }
 
       const header = lines.slice(0, 7).join(' ');
       if (slotId === 'weapon' && /\b(?:Roaring\s+|Quarter)?Staff\b/i.test(header) && !/\bWand\b/i.test(header)) {
         item.isTwoHanded = true;
       }
-      if (/Lifesprig/i.test(text) || /Plant skill will be Overgrown/i.test(text)) item.lifesprigProc = true;
+      if (/Lifesprig/i.test(text) || /Plant skill will be Overgrown/i.test(text)) {
+        item.lifesprigProc = true;
+        item.itemRarity = 'unique';
+      }
       if (/Screamcatcher/i.test(text) || /Enemies Pinned by you are Pacified/i.test(text) || /Deal no Elemental Damage/i.test(text)) {
         item.isScreamcatcher = true;
+        item.itemRarity = 'unique';
         if (slotId === 'weapon') item.isTwoHanded = true;
       }
       if (/Allies in your Presence/i.test(text)) item.allyMods = true;
@@ -1025,26 +1056,244 @@
     }
 
     // =========================================================================
-    // 5. SCORING, REQUIREMENTS & RIPPLE/CASCADE COMPARISON ENGINE
+    // 6. VISUAL SLOT ICONS, RARITY THEMES & RENDERING
     // =========================================================================
-    function scoreItem(slotId, item, screamActive) {
-      const n = (k) => Number(item?.[k]) || 0;
-      const isScream = screamActive || !!item?.isScreamcatcher;
-      let off = 0, def = 0;
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 
-      // Patch 1.0 Forced Outcome: BOTH Crit Chance & Crit Damage Bonus valued
-      off += n('spellLevels') * 48 + n('spellDmg') * 0.75 + n('moreSpellDmg') * 2.1 + n('castSpeed') * 1.45;
-      off += n('critChance') * 0.75 + n('critDmg') * 0.9 + (isScream ? 0 : n('extraLight') * 1.1);
-      if (item?.lifesprigProc) off += 34;
-      if (item?.isScreamcatcher) { off += 40; def += 45; }
+    const RARITY_THEMES = {
+      unique: { text: '#e8944a', icon: '#e8944a', glow: 'rgba(175, 96, 37, 0.28)', border: 'rgba(175, 96, 37, 0.45)', label: 'Unique' },
+      rare:   { text: '#f3dc7a', icon: '#f3dc7a', glow: 'rgba(201, 168, 56, 0.24)', border: 'rgba(201, 168, 56, 0.40)', label: 'Rare' },
+      magic:  { text: '#94a3ff', icon: '#94a3ff', glow: 'rgba(92, 115, 242, 0.25)', border: 'rgba(92, 115, 242, 0.40)', label: 'Magic' },
+      normal: { text: '#e2e8f0', icon: '#cbd5e1', glow: 'rgba(148, 163, 184, 0.16)', border: 'rgba(148, 163, 184, 0.30)', label: 'Normal' }
+    };
 
-      def += (n('life') + n('str') * 2) * 1.25 + (n('fireRes') + n('coldRes') + n('lightRes')) * 1.55 + n('chaosRes') * 1.1;
-      def += n('es') * 0.16 + n('armour') * 0.1 + n('moveSpeed') * 3.8 + n('int') * 0.55 + n('dex') * 0.25 + n('manaRegen') * 0.25 + n('rarity') * 0.25;
+    function getItemDisplayMeta(slotId, eq) {
+      if (!hasData(eq)) return { name: '', baseType: '', rarity: 'normal', subtype: slotId };
+      const rawName = (eq.name || '').trim();
+      let displayName = rawName;
+      let baseType = (eq.baseType || '').trim();
 
+      // Backwards-compatible split if name was stored like "Lifesprig (Attuned Wand)"
+      if (!baseType && /\(([^)]+)\)$/.test(rawName)) {
+        const m = rawName.match(/^(.+?)\s*\(([^)]+)\)$/);
+        if (m) { displayName = m[1].trim(); baseType = m[2].trim(); }
+      }
+      if (!displayName) {
+        if (eq.isScreamcatcher) displayName = 'Screamcatcher';
+        else if (eq.lifesprigProc) displayName = 'Lifesprig';
+        else if (baseType) displayName = baseType;
+        else displayName = 'Equipped Item';
+      }
+
+      const combined = `${rawName} ${baseType} ${eq.itemClass || ''}`.toLowerCase();
+
+      // Infer rarity if not explicitly saved
+      let rarity = eq.itemRarity;
+      if (!rarity) {
+        if (eq.isScreamcatcher || eq.lifesprigProc || /lifesprig|screamcatcher/i.test(combined)) {
+          rarity = 'unique';
+        } else {
+          const statCount = ['spellLevels','spellDmg','moreSpellDmg','castSpeed','critChance','critDmg','life','es','armour','fireRes','coldRes','lightRes','chaosRes','spirit','moveSpeed','str','dex','int','manaRegen','rarity']
+            .filter(k => (Number(eq[k]) || 0) > 0).length;
+          rarity = statCount >= 3 ? 'rare' : statCount >= 1 ? 'magic' : 'normal';
+        }
+      }
+
+      // Dynamic subtype detection for matching SVG art
+      let subtype = slotId;
+      if (slotId === 'weapon') {
+        if (eq.isTwoHanded || eq.isScreamcatcher || /staff|quarterstaff|screamcatcher|chiming/i.test(combined)) subtype = 'staff';
+        else if (/sceptre/i.test(combined)) subtype = 'sceptre';
+        else if (/wand|lifesprig/i.test(combined)) subtype = 'wand';
+        else subtype = 'wand';
+      } else if (slotId === 'focus') {
+        if (/shield|buckler|tower|targe|crest/i.test(combined)) subtype = 'shield';
+        else if (/sceptre/i.test(combined) || eq.allyMods) subtype = 'sceptre';
+        else subtype = 'focus';
+      } else if (slotId === 'helmet') {
+        if (/circlet|crown|tiara|diadem|coronet/i.test(combined)) subtype = 'circlet';
+        else if (/hood|mask|cowl|cap/i.test(combined)) subtype = 'hood';
+        else subtype = 'helm';
+      } else if (slotId === 'body') {
+        if (/robe|vestment|regalia|raiment|garb|shroud|tunic/i.test(combined)) subtype = 'robe';
+        else if (/coat|mantle|jacket|jerkin|brigandine/i.test(combined)) subtype = 'coat';
+        else subtype = 'cuirass';
+      }
+
+      return { name: displayName, baseType, rarity, subtype };
+    }
+
+    function getSlotSvg(subtype, equipped, color) {
+      const stroke = equipped ? color : '#64748b';
+      const fillSoft = equipped ? color : '#475569';
+      const op = equipped ? '0.95' : '0.26';
+
+      const paths = {
+        // Ornate Druid / War Staff
+        staff: `
+          <path d="M18 46L46 18" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M41 13c3-3 8-3 10 0s2 7-1 10-7 3-10 0" stroke="${stroke}" stroke-width="2.2" fill="none"/>
+          <circle cx="46" cy="18" r="3.2" fill="${fillSoft}" fill-opacity="${equipped ? '0.65' : '0.2'}"/>
+          <path d="M35 23l6 6M22 42l-4 4" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
+        // Arcane Wand with glowing crystal tip
+        wand: `
+          <path d="M16 48L44 20" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round"/>
+          <polygon points="46,12 50,18 44,24 40,18" fill="${fillSoft}" fill-opacity="${equipped ? '0.45' : '0.15'}" stroke="${stroke}" stroke-width="1.8"/>
+          <path d="M46 8v2M54 18h-2M40 12l-1.5-1.5" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"/>`,
+        // Ceremonial Sceptre
+        sceptre: `
+          <path d="M19 46L39 26" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="44" cy="20" r="6.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.28' : '0.12'}" stroke="${stroke}" stroke-width="2"/>
+          <path d="M44 10v3M54 20h-3M37 13l2 2M51 27l-2-2" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
+        // Mystic Focus / Grimoire Crystal
+        focus: `
+          <polygon points="32,10 46,24 32,54 18,24" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M32 10v44M18 24h28" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.7"/>
+          <circle cx="32" cy="24" r="3.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.7' : '0.2'}"/>`,
+        // Armoured Shield
+        shield: `
+          <path d="M16 14l16-4 16 4v15c0 12-7 20-16 25-9-5-16-13-16-25V14z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M32 10v44M16 25h32" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.6"/>`,
+        // Helmet: Circlet / Crown
+        circlet: `
+          <path d="M14 40c0-11 8-18 18-18s18 7 18 18" stroke="${stroke}" stroke-width="2.2" fill="none"/>
+          <path d="M16 38l5-12 11 6 11-6 5 12z" fill="${fillSoft}" fill-opacity="${equipped ? '0.25' : '0.12'}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="32" cy="26" r="3" fill="${fillSoft}" fill-opacity="${equipped ? '0.75' : '0.2'}"/>`,
+        // Helmet: Hood / Mask
+        hood: `
+          <path d="M32 12c-11 0-18 9-18 21 0 7 4 13 9 16l9-4 9 4c5-3 9-9 9-16 0-12-7-21-18-21z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M23 30c3-2 6-2 9 0 3-2 6-2 9 0" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
+        // Helmet: Greathelm (Default)
+        helm: `
+          <path d="M17 30c0-10 6.5-17 15-17s15 7 15 17v13l-15 6-15-6V30z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M21 31h22M32 13v24" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>`,
+        // Body: Mystic Robe
+        robe: `
+          <path d="M22 12l10 6 10-6 10 8-5 10-4-3 3 25H18l3-25-4 3-5-10 10-8z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M32 18v34M24 34h16" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.65"/>`,
+        // Body: Coat / Mantle
+        coat: `
+          <path d="M21 12h22l9 9-5 9-4-2v24H21V28l-4 2-5-9 9-9z" fill="${fillSoft}" fill-opacity="${equipped ? '0.20' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M27 12l5 12 5-12M32 24v28" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.7"/>`,
+        // Body: Cuirass / Plate (Default)
+        cuirass: `
+          <path d="M20 13l12 4 12-4 8 7-4 11-5-2-2 21H23l-2-21-5 2-4-11 8-7z" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M23 26c5 3 13 3 18 0M24 36h16" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.65"/>`,
+        // Amulet
+        amulet: `
+          <path d="M20 14c0 9 5 15 12 15s12-6 12-15" stroke="${stroke}" stroke-width="2" fill="none"/>
+          <polygon points="32,27 40,38 32,50 24,38" fill="${fillSoft}" fill-opacity="${equipped ? '0.35' : '0.14'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>`,
+        // Rings
+        ringL: `
+          <circle cx="32" cy="36" r="13" fill="none" stroke="${stroke}" stroke-width="2.6"/>
+          <polygon points="32,16 38,22 32,28 26,22" fill="${fillSoft}" fill-opacity="${equipped ? '0.55' : '0.18'}" stroke="${stroke}" stroke-width="1.8"/>`,
+        ringR: `
+          <circle cx="32" cy="36" r="13" fill="none" stroke="${stroke}" stroke-width="2.6"/>
+          <polygon points="32,16 38,22 32,28 26,22" fill="${fillSoft}" fill-opacity="${equipped ? '0.55' : '0.18'}" stroke="${stroke}" stroke-width="1.8"/>`,
+        // Gloves
+        gloves: `
+          <path d="M21 30V18a2.5 2.5 0 015 0v9m0-11a2.5 2.5 0 015 0v11m0-10a2.5 2.5 0 015 0v10m0-8a2.5 2.5 0 015 0v15c0 8-5 13-12 13h-4c-6 0-10-4-10-10v-8a2.5 2.5 0 015 0v3" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
+        // Belt
+        belt: `
+          <rect x="10" y="24" width="44" height="16" rx="4" fill="${fillSoft}" fill-opacity="${equipped ? '0.18' : '0.10'}" stroke="${stroke}" stroke-width="2.1"/>
+          <rect x="25" y="21" width="14" height="22" rx="2.5" fill="${fillSoft}" fill-opacity="${equipped ? '0.35' : '0.15'}" stroke="${stroke}" stroke-width="2.1"/>
+          <circle cx="32" cy="32" r="2.2" fill="${stroke}"/>`,
+        // Boots
+        boots: `
+          <path d="M22 14h14v20l12 5c2 1 3 3 3 5v4H19V14h3z" fill="${fillSoft}" fill-opacity="${equipped ? '0.22' : '0.10'}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M22 24h14M19 42h32" stroke="${stroke}" stroke-width="1.5" stroke-opacity="0.65"/>`,
+        // Life Flask (crimson tint)
+        lifeFlask: `
+          <path d="M26 12h12v6l8 11c2 3 2 7 1 11-2 6-7 10-15 10s-13-4-15-10c-1-4-1-8 1-11l8-11v-6z" fill="${equipped ? '#ef5350' : '#ef5350'}" fill-opacity="${equipped ? '0.32' : '0.12'}" stroke="${equipped ? '#ef5350' : '#94a3b8'}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M24 12h16M19 36c6-3 20-3 26 0" stroke="${equipped ? '#fca5a5' : '#64748b'}" stroke-width="1.6"/>`,
+        // Mana Flask (sapphire tint)
+        manaFlask: `
+          <path d="M26 12h12v6l8 11c2 3 2 7 1 11-2 6-7 10-15 10s-13-4-15-10c-1-4-1-8 1-11l8-11v-6z" fill="${equipped ? '#4e9af1' : '#4e9af1'}" fill-opacity="${equipped ? '0.32' : '0.12'}" stroke="${equipped ? '#4e9af1' : '#94a3b8'}" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M24 12h16M19 36c6-3 20-3 26 0" stroke="${equipped ? '#93c5fd' : '#64748b'}" stroke-width="1.6"/>`,
+        // Charm Talisman
+        charm: `
+          <polygon points="32,12 46,32 32,52 18,32" fill="${fillSoft}" fill-opacity="${equipped ? '0.28' : '0.12'}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="32" cy="32" r="4" fill="${fillSoft}" fill-opacity="${equipped ? '0.6' : '0.2'}"/>`
+      };
+
+      const inner = paths[subtype] || paths.wand;
+      return `<svg viewBox="0 0 64 64" class="w-full h-full" style="opacity:${op};" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    }
+
+    function buildSlotTooltip(slot, eq, meta) {
+      if (!hasData(eq)) return `${slot.name} (Empty) — ${slot.lookFor}`;
+      const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
+      const parts = [`${meta.name}${meta.baseType ? ` (${meta.baseType})` : ''} [${theme.label}]`];
+      const stats = [];
+      if (eq.spellLevels) stats.push(`+${eq.spellLevels} Spell Lv`);
+      if (eq.moreSpellDmg) stats.push(`${eq.moreSpellDmg}% MORE Spell Dmg`);
+      if (eq.spellDmg) stats.push(`${eq.spellDmg}% Spell Dmg`);
+      if (eq.castSpeed) stats.push(`${eq.castSpeed}% Cast Spd`);
+      if (eq.spirit) stats.push(`+${eq.spirit} Spirit`);
+      if (eq.life) stats.push(`+${eq.life} Life`);
+      if (eq.es) stats.push(`${eq.es} ES`);
+      if (eq.armour) stats.push(`${eq.armour} Armour`);
+      if (eq.moveSpeed) stats.push(`${eq.moveSpeed}% Move Spd`);
+      const res = [eq.fireRes && `F:${eq.fireRes}%`, eq.coldRes && `C:${eq.coldRes}%`, eq.lightRes && `L:${eq.lightRes}%`, eq.chaosRes && `Ch:${eq.chaosRes}%`].filter(Boolean);
+      if (res.length) stats.push(res.join(' '));
+      if (stats.length) parts.push(stats.join(' · '));
+      return parts.join('\n');
+    }
+
+    function getKeyStatSummary(eq) {
+      if (!eq) return '';
+      if (eq.spellLevels) return `+${eq.spellLevels} Spell Lv`;
+      if (eq.spirit) return `+${eq.spirit} Spirit`;
+      if (eq.moveSpeed) return `+${eq.moveSpeed}% Move`;
+      if (eq.life) return `+${eq.life} Life`;
+      if (eq.es) return `${eq.es} ES`;
+      return '';
+    }
+
+    // =========================================================================
+    // 5. ITEM SCORING & COMPARISON (PATCH 1.0 ACCURATE)
+    // =========================================================================
+    function scoreItem(slotId, item, screamActive = false) {
+      if (!hasData(item)) return { off: 0, def: 0, total: 0 };
+      const n = (k) => Number(item[k]) || 0;
+
+      let off = 0;
+      let def = 0;
+
+      // Offense scaling (Patch 1.0 Forced Outcome + Screamcatcher accurate)
+      off += n('spellLevels') * 38;
+      off += n('moreSpellDmg') * 1.35;
+      off += n('spellDmg') * 0.75;
+      off += n('castSpeed') * 1.6;
+      off += n('critChance') * 0.45;
+      off += n('critDmg') * 0.85;
+      if (!screamActive) off += n('extraLight') * 1.1;
+      off += n('mana') * 0.15;
+      off += n('manaRegen') * 0.35;
+      if (item.lifesprigProc) off += 32;
+      if (item.isScreamcatcher) {
+        off += 35; // Eternal Screams + Pin synergy
+        def += 25; // Pacifies Pinned enemies
+      }
+
+      // Defense & Utility scaling
+      def += n('life') * 0.9;
+      def += (n('fireRes') + n('coldRes') + n('lightRes')) * 1.15;
+      def += n('chaosRes') * 0.85;
+      def += n('es') * 0.18;
+      def += n('armour') * 0.08;
+      def += n('str') * 0.45;
+      def += n('dex') * 0.15;
+      def += n('int') * 0.45;
+      def += n('rarity') * 0.25;
+      def += n('moveSpeed') * (slotId === 'boots' ? 2.2 : 1.2);
+
+      // Spirit budget value (130 target for CoC + Ravenous Swarm)
       const sp = n('spirit');
       if (sp > 0) {
-        const spScore = Math.min(sp, 40) * 1.8 + Math.max(0, sp - 40) * 0.2;
-        if (slotId === 'amulet') off += spScore; else def += spScore;
+        def += Math.min(sp, 60) * 0.9 + Math.max(0, sp - 60) * 0.25;
       }
 
       const slot = SLOTS.find(s => s.id === slotId);
@@ -1210,12 +1459,8 @@
     }
 
     // =========================================================================
-    // 6. RENDERING
+    // 7. MAIN UI RENDERING
     // =========================================================================
-    function esc(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
     function renderTopBar() {
       document.body.classList.toggle('sites-offset', !!state.sitesOffset);
       document.querySelectorAll('.act-btn').forEach(btn => {
@@ -1297,12 +1542,18 @@
       grid.innerHTML = '';
       const t = computeTotals();
 
+      const tallSlots = new Set(['weapon', 'focus', 'body']);
+      const medSlots = new Set(['helmet', 'gloves', 'boots']);
+
       SLOTS.forEach(slot => {
         const selected = slot.id === state.selectedSlotId;
         const eq = state.equipped[slot.id];
         const eqHas = hasData(eq);
         const disabledOffhand = slot.id === 'focus' && t.is2H;
         const failsReq = !slot.isUtilityOnly && !disabledOffhand && equippedSlotFailsReq(slot.id, t);
+
+        const meta = getItemDisplayMeta(slot.id, eq);
+        const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
 
         const accent = slot.role === 'offense' ? 'border-t-2 border-t-[#d4a853]'
           : slot.role === 'defense' ? 'border-t-2 border-t-[#4e9af1]'
@@ -1311,38 +1562,78 @@
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.style.cssText = slot.gridStyle;
-        btn.title = `${slot.name}: ${slot.lookFor}`;
+        const glowBg = eqHas && !disabledOffhand
+          ? `background-image: radial-gradient(circle at 50% 45%, ${theme.glow}, transparent 72%);`
+          : '';
+        btn.style.cssText = `${slot.gridStyle} ${glowBg}`;
+        btn.title = buildSlotTooltip(slot, eq, meta);
         btn.className = `slot-tile ${accent} ${selRing} rounded-lg px-1.5 py-1 text-left flex flex-col justify-between overflow-hidden cursor-pointer relative ${disabledOffhand ? 'opacity-50' : ''}`;
-
-        const shortTag = eq?.name ? eq.name.split(' ')[0] : (eqHas ? 'Equipped' : '');
 
         if (slot.size === 'charms') {
           btn.innerHTML = `
-            <span class="text-[10.5px] font-semibold text-slate-400 leading-[1.1]">Charms</span>
+            <span class="text-[10px] font-semibold text-slate-400 leading-none">Charms</span>
             <div class="grid grid-cols-3 gap-1 mt-0.5 flex-1">
-              <div class="rounded bg-[#0d1015] border border-[#242d3d] flex items-center justify-center text-[10px] text-slate-400">1</div>
-              <div class="rounded bg-[#0d1015] border border-[#242d3d] flex items-center justify-center text-[10px] text-slate-400">2</div>
-              <div class="rounded bg-[#0d1015] border border-[#242d3d] flex items-center justify-center text-[10px] text-slate-400">3</div>
+              ${[1, 2, 3].map(n => `
+                <div class="rounded bg-[#0d1015] border border-[#242d3d] flex items-center justify-center gap-1 px-1">
+                  <span class="w-3.5 h-3.5 shrink-0">${getSlotSvg('charm', false, '#34c77b')}</span>
+                  <span class="text-[10px] text-slate-500 font-medium">${n}</span>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (tallSlots.has(slot.id)) {
+          const subLine = meta.baseType || getKeyStatSummary(eq);
+          btn.innerHTML = `
+            <div class="flex items-start justify-between gap-0.5 shrink-0">
+              <span class="text-[10px] font-semibold text-slate-400 leading-none truncate">${slot.name}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${failsReq ? '<span title="Requirements not met!" class="px-1 rounded bg-[#ef5350]/25 text-[#ef5350] border border-[#ef5350]/50 text-[9px] font-bold leading-tight">!</span>' : ''}
+                ${slot.weaponSet ? '<span class="text-[9px] text-slate-500 font-semibold leading-none">I|II</span>' : ''}
+              </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center min-h-0 my-0.5">
+              <div class="w-12 h-12 sm:w-14 sm:h-14">${getSlotSvg(meta.subtype, eqHas && !disabledOffhand, theme.icon)}</div>
+            </div>
+            <div class="flex flex-col gap-0.5 shrink-0 min-w-0">
+              ${eqHas && !disabledOffhand
+                ? `<span class="text-[11px] font-semibold leading-tight clamp-2" style="color:${theme.text}">${esc(meta.name)}</span>
+                   ${subLine ? `<span class="text-[9.5px] text-slate-400 truncate leading-tight">${esc(subLine)}</span>` : ''}`
+                : `<span class="text-[10px] text-slate-600 leading-none">—</span>`
+              }
+            </div>
+            ${disabledOffhand ? '<div class="absolute inset-0 bg-[#0d1015]/80 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[#d4a853]"><span>2H Staff Active</span></div>' : ''}
+          `;
+        } else if (medSlots.has(slot.id)) {
+          btn.innerHTML = `
+            <div class="flex items-start justify-between gap-0.5 shrink-0">
+              <span class="text-[10px] font-semibold text-slate-400 leading-none truncate">${slot.name}</span>
+              ${failsReq ? '<span title="Requirements not met!" class="px-1 rounded bg-[#ef5350]/25 text-[#ef5350] border border-[#ef5350]/50 text-[9px] font-bold leading-tight shrink-0">!</span>' : ''}
+            </div>
+            <div class="flex-1 flex items-center justify-center min-h-0">
+              <div class="w-9 h-9">${getSlotSvg(meta.subtype, eqHas, theme.icon)}</div>
+            </div>
+            <div class="shrink-0 min-w-0">
+              ${eqHas
+                ? `<span class="text-[10.5px] font-semibold leading-tight truncate block" style="color:${theme.text}">${esc(meta.name)}</span>`
+                : `<span class="text-[10px] text-slate-600 leading-none">—</span>`
+              }
             </div>
           `;
         } else {
+          // Compact slots: Amulet, Left Ring, Right Ring, Belt, Life Flask, Mana Flask
+          const isFlask = slot.id === 'lifeFlask' || slot.id === 'manaFlask';
           btn.innerHTML = `
-            <div class="flex items-start justify-between gap-0.5">
-              <span class="text-[10.5px] font-semibold text-slate-300 leading-[1.15] whitespace-normal break-words">${slot.name}</span>
-              ${slot.weaponSet ? '<span class="text-[9px] text-slate-500 font-semibold shrink-0 leading-none">I|II</span>' : ''}
+            <div class="flex items-start justify-between gap-0.5 shrink-0">
+              <span class="text-[9.5px] font-semibold text-slate-400 leading-none truncate">${slot.name}</span>
+              ${failsReq ? '<span title="Requirements not met!" class="px-1 rounded bg-[#ef5350]/25 text-[#ef5350] border border-[#ef5350]/50 text-[8.5px] font-bold leading-tight shrink-0">!</span>' : ''}
             </div>
-            <div class="flex items-center justify-between gap-1 mt-auto">
+            <div class="flex items-center ${isFlask ? 'flex-col justify-center flex-1' : 'gap-1.5 min-w-0 mt-auto'}">
+              <div class="${isFlask ? 'w-8 h-8' : 'w-5 h-5 shrink-0'}">${getSlotSvg(meta.subtype, eqHas, theme.icon)}</div>
               ${eqHas
-                ? `<div class="flex items-center gap-1 min-w-0">
-                     <span class="w-1.5 h-1.5 rounded-full bg-[#34c77b] shrink-0"></span>
-                     <span class="text-[10px] font-medium text-slate-200 truncate">${esc(shortTag)}</span>
-                   </div>`
-                : `<span class="text-[10px] text-slate-600 leading-none">—</span>`
+                ? `<span class="text-[10px] font-semibold leading-tight truncate min-w-0" style="color:${theme.text}">${esc(meta.name)}</span>`
+                : (isFlask ? '' : `<span class="text-[10px] text-slate-600 leading-none">—</span>`)
               }
-              ${failsReq ? '<span title="Requirements not met!" class="px-1 rounded bg-[#ef5350]/25 text-[#ef5350] border border-[#ef5350]/50 text-[9px] font-bold leading-tight shrink-0">!</span>' : ''}
             </div>
-            ${disabledOffhand ? '<div class="absolute inset-0 bg-[#0d1015]/75 flex items-center justify-center text-[10px] font-semibold text-[#d4a853]">2H Staff</div>' : ''}
           `;
         }
 
@@ -1385,8 +1676,14 @@
 
       const eq = state.equipped[slot.id];
       const eqSummary = document.getElementById('acc-equipped-summary');
+      const eqNameInput = document.getElementById('equipped-name-input');
+      if (eqNameInput && document.activeElement !== eqNameInput) {
+        eqNameInput.value = eq?.name || '';
+      }
       if (hasData(eq)) {
-        eqSummary.innerHTML = `<span class="text-slate-400">Equipped:</span> <span class="text-[#34c77b] font-semibold">${esc(eq.name || 'Saved Item')}</span>`;
+        const meta = getItemDisplayMeta(slot.id, eq);
+        const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
+        eqSummary.innerHTML = `<span class="text-slate-400">Equipped:</span> <span class="font-semibold" style="color:${theme.text}">${esc(meta.name)}</span>`;
       } else {
         eqSummary.innerHTML = `<span class="text-slate-400">Equipped: Empty — click to add</span>`;
       }
@@ -1750,7 +2047,9 @@
 
         box.querySelector('#tool-load-weapons').addEventListener('click', () => {
           state.equipped.weapon = {
-            name: 'Lifesprig (Attuned Wand)',
+            name: 'Lifesprig',
+            baseType: 'Attuned Wand',
+            itemRarity: 'unique',
             isTwoHanded: false,
             spellLevels: 3,
             spellDmg: 25,
@@ -1759,7 +2058,9 @@
             lifesprigProc: true
           };
           state.equipped.focus = {
-            name: 'Fate Spell (Rattling Sceptre)',
+            name: 'Fate Spell',
+            baseType: 'Rattling Sceptre',
+            itemRarity: 'rare',
             spirit: 112,
             mana: 18,
             manaRegen: 46,
@@ -1942,6 +2243,14 @@
       }, 10);
     });
 
+    document.getElementById('btn-clear-found').addEventListener('click', () => {
+      state.found[state.selectedSlotId] = {};
+      foundInput.value = '';
+      saveState();
+      renderInspector();
+      showToast('Comparison cleared.');
+    });
+
     const eqInput = document.getElementById('equipped-paste-input');
     eqInput.addEventListener('paste', () => {
       setTimeout(() => {
@@ -1956,11 +2265,19 @@
       }, 10);
     });
 
-    document.getElementById('btn-clear-found').addEventListener('click', () => {
-      state.found[state.selectedSlotId] = {};
-      foundInput.value = '';
+    document.getElementById('equipped-name-input').addEventListener('input', (e) => {
+      if (!state.equipped[state.selectedSlotId]) state.equipped[state.selectedSlotId] = {};
+      state.equipped[state.selectedSlotId].name = e.target.value;
       saveState();
-      renderInspector();
+      renderPaperDoll();
+      const meta = getItemDisplayMeta(state.selectedSlotId, state.equipped[state.selectedSlotId]);
+      const theme = RARITY_THEMES[meta.rarity] || RARITY_THEMES.normal;
+      const eqSummary = document.getElementById('acc-equipped-summary');
+      if (hasData(state.equipped[state.selectedSlotId])) {
+        eqSummary.innerHTML = `<span class="text-slate-400">Equipped:</span> <span class="font-semibold" style="color:${theme.text}">${esc(meta.name)}</span>`;
+      } else {
+        eqSummary.innerHTML = `<span class="text-slate-400">Equipped: Empty — click to add</span>`;
+      }
     });
 
     document.getElementById('btn-clear-equipped').addEventListener('click', () => {
