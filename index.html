@@ -908,6 +908,10 @@
     function parsePoE2Tooltip(rawText, slotId) {
       const text = (rawText || '').trim();
       if (!text) return null;
+      // Reject accidental HTML / code / JSON pastes (e.g. still on clipboard after updating GitHub)
+      if (/^\s*(?:<!DOCTYPE|<html|<head|<body|<script|\{)/i.test(text) || text.length > 4000) {
+        return { _invalidPaste: true };
+      }
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const item = {};
 
@@ -932,14 +936,14 @@
       if (slotId === 'weapon' && /\b(?:Roaring\s+|Quarter)?Staff\b/i.test(header) && !/\bWand\b/i.test(header)) {
         item.isTwoHanded = true;
       }
-      if (/Lifesprig/i.test(text) || /Plant skill will be Overgrown/i.test(text)) {
+      if (slotId === 'weapon' && (/Lifesprig/i.test(text) || /Plant skill will be Overgrown/i.test(text))) {
         item.lifesprigProc = true;
         item.itemRarity = 'unique';
       }
-      if (/Screamcatcher/i.test(text) || /Enemies Pinned by you are Pacified/i.test(text) || /Deal no Elemental Damage/i.test(text)) {
+      if (slotId === 'weapon' && (/Screamcatcher/i.test(text) || /Enemies Pinned by you are Pacified/i.test(text) || /Deal no Elemental Damage/i.test(text))) {
         item.isScreamcatcher = true;
         item.itemRarity = 'unique';
-        if (slotId === 'weapon') item.isTwoHanded = true;
+        item.isTwoHanded = true;
       }
       if (/Allies in your Presence/i.test(text)) item.allyMods = true;
 
@@ -1069,8 +1073,10 @@
       normal: { text: '#e2e8f0', icon: '#cbd5e1', glow: 'rgba(148, 163, 184, 0.16)', border: 'rgba(148, 163, 184, 0.30)', label: 'Normal' }
     };
 
+    const EMPTY_SUBTYPES = { weapon: 'wand', helmet: 'helm', body: 'cuirass' };
+
     function getItemDisplayMeta(slotId, eq) {
-      if (!hasData(eq)) return { name: '', baseType: '', rarity: 'normal', subtype: slotId };
+      if (!hasData(eq)) return { name: '', baseType: '', rarity: 'normal', subtype: EMPTY_SUBTYPES[slotId] || slotId };
       const rawName = (eq.name || '').trim();
       let displayName = rawName;
       let baseType = (eq.baseType || '').trim();
@@ -2234,6 +2240,11 @@
     foundInput.addEventListener('paste', () => {
       setTimeout(() => {
         const parsed = parsePoE2Tooltip(foundInput.value, state.selectedSlotId);
+        if (parsed && parsed._invalidPaste) {
+          foundInput.value = '';
+          showToast('Not a PoE 2 item — hover an item in-game and press Ctrl+C first.');
+          return;
+        }
         if (parsed) {
           state.found[state.selectedSlotId] = parsed;
           saveState();
@@ -2255,6 +2266,11 @@
     eqInput.addEventListener('paste', () => {
       setTimeout(() => {
         const parsed = parsePoE2Tooltip(eqInput.value, state.selectedSlotId);
+        if (parsed && parsed._invalidPaste) {
+          eqInput.value = '';
+          showToast('Not a PoE 2 item — hover an item in-game and press Ctrl+C first.');
+          return;
+        }
         if (parsed) {
           state.equipped[state.selectedSlotId] = parsed;
           eqInput.value = '';
